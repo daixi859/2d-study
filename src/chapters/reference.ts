@@ -14,7 +14,7 @@ const template = /* html */ `
     <p class="ref-kicker">参考资料 · Reference</p>
     <h1 class="ref-title">Canvas 2D 游戏开发速查表</h1>
     <p class="ref-lead">
-      把七章里真正会反复用到的公式、片段与单位约定压缩到一页。适合打印，也适合在做
+      把二十一章里真正会反复用到的公式、片段与单位约定压缩到一页。适合打印，也适合在做
       原型时快速扫一眼。代码全部是 TypeScript，可直接复制。
     </p>
     <div class="ref-actions">
@@ -175,6 +175,411 @@ const template = /* html */ `
         终点被展开时，沿 <code>cameFrom</code> 父指针一路回溯到起点，再反转就是路径。
         如果开放集耗尽仍未到达终点，应返回 <code>null</code>，不要返回空数组——空数组
         会和“起点就是终点”混淆。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>8 · 最小原型的一帧</h2>
+    <p>
+      把系统接起来时，顺序比代码量更重要。先读输入再移动，先解算碰撞再算摄像机，
+      所有状态更新完再绘制；敌人不必每帧重算 A*，玩家换格子或计时器到期时重算即可。
+    </p>
+    <div data-code-prototype></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>顺序</th><th>做什么</th><th>反过来会怎样</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>输入 → 移动</td><td>先读当前按键，再改玩家位置</td><td>使用上一帧输入，手感延迟</td></tr>
+          <tr><td>移动 → 碰撞</td><td>先移动，再按轴推出重叠</td><td>物体穿墙或卡在墙里</td></tr>
+          <tr><td>AI → 摄像机</td><td>AI 使用当前玩家位置，摄像机最后跟随</td><td>敌人追旧位置，画面抖</td></tr>
+          <tr><td>更新 → 绘制</td><td>所有状态更新完再清屏、绘制</td><td>你看到的世界永远慢一帧</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>9 · 有限状态机</h2>
+    <p>
+      状态机把互斥行为拆成有限个状态，同一时刻只有一个 <code>current</code>。
+      每个状态拥有自己的 <code>update</code>，返回下一个状态表示请求转移，返回
+      <code>null</code> 表示留在原地；转移时统一执行 <code>exit → enter</code>，
+      把计时器和临时数据在正确的位置清零。
+    </p>
+    <div data-code-fsm></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>概念</th><th>作用</th><th>常见错误</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>当前态</td><td>保证同一时刻只有一个状态在运行</td><td>用多个布尔值表示互斥状态</td></tr>
+          <tr><td>转移</td><td>条件满足时才切换，并记录原因</td><td>在主循环里到处直接改状态</td></tr>
+          <tr><td><code>enter</code></td><td>重置只属于新状态的计时器与数据</td><td>丢失计时器没在进入时清零</td></tr>
+          <tr><td><code>exit</code></td><td>清理视觉反馈或临时监听</td><td>状态切换后旧效果还在</td></tr>
+          <tr><td><code>go(next)</code></td><td>由碰撞、输入等外部事件显式转移</td><td>跳过 enter/exit 直接赋值</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">状态机不是行为树</p>
+      <p>
+        状态机擅长表达“同一时刻处在哪一种模式”，行为树擅长表达“按优先级尝试哪些动作”。
+        状态少而清楚比状态数量更重要；状态内部的连续行为放在 <code>update</code>，
+        状态之间的切换只走一条统一路径，调试时才能解释“它为什么换了状态”。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>10 · 宽阶段与四叉树</h2>
+    <p>
+      窄阶段判断两个形状是否重叠；宽阶段先用更便宜的 AABB 排除“不可能相撞”的组合。
+      四叉树递归四分空间，能完整放进一个子象限的对象继续下放，跨过分界线的对象留在父节点。
+      候选对允许假阳性，但绝不能漏掉真实碰撞；最终还要用窄阶段精检。
+    </p>
+    <div data-code-broad-phase></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>阶段</th><th>输入 → 输出</th><th>允许漏掉真实碰撞吗</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>宽阶段</td><td>所有对象 → 少量候选对</td><td>不可以；可以保留假阳性</td></tr>
+          <tr><td>窄阶段</td><td>候选对 → 真正的接触</td><td>精确判断，不再过滤</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">空间分区不是魔法</p>
+      <p>
+        对象很少时，暴力遍历可能比维护四叉树更简单、更快；对象全挤在一小块区域时，
+        四叉树也会退化。先测量，再决定是否引入空间结构。圆为什么能放进 AABB？
+        因为 AABB 是保守包围盒：矩形不相交则圆一定不相交，矩形相交则圆“可能”相交。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>11 · 对象池</h2>
+    <p>
+      对象池在开始或重置时预分配固定数量的对象；运行时用 <code>acquire()</code>
+      借出空闲对象，使用完通过 <code>release()</code> 归还。它把实例化成本移到加载阶段，
+      用固定内存换取更可预测的运行时。池满时由调用方决定丢弃、扩容还是提前回收，
+      但绝不能把已经借出的对象重复借出。
+    </p>
+    <div data-code-object-pool></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>操作</th><th>每次新建</th><th>对象池</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>发射</td><td><code>new Bullet()</code></td><td><code>acquire()</code> 并重置字段</td></tr>
+          <tr><td>离场/命中</td><td>丢弃引用，等待 GC</td><td><code>release()</code> 放回空闲栈</td></tr>
+          <tr><td>容量</td><td>没有固定上限</td><td>固定容量；池空时必须有策略</td></tr>
+          <tr><td>成本位置</td><td>分散在每一发</td><td>集中在加载或重置</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">对象池不减少碰撞检查</p>
+      <p>
+        对象池管理的是对象的生命周期，宽阶段管理的是每帧要检查多少对对象；
+        两者解决不同问题，可以叠加使用。对象很少或生命周期很长时，直接创建可能更简单；
+        先测量，再决定是否引入池。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>12 · 跳跃宽容</h2>
+    <p>
+      Coyote time 在离开平台后保留一小段可跳时间；jump buffer 在落地前先记住跳跃请求。
+      两者都只是倒计时，不改重力或跳跃高度。请求必须在物理与碰撞解算之后消费，
+      这样落地的那一帧就能起跳；成功起跳后要把两个计时器都清零，避免变成二段跳。
+    </p>
+    <div data-code-jump></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>机制</th><th>窗口从何时开始</th><th>在何时消费</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Coyote time</td><td>刚离开地面</td><td>窗口内按下跳跃时</td></tr>
+          <tr><td>Jump buffer</td><td>空中按下跳跃时</td><td>真正落地的那一帧</td></tr>
+          <tr><td>普通起跳</td><td>—</td><td>着地时按下跳跃</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">宽容窗口不是固定参数</p>
+      <p>
+        窗口长度要跟着角色速度、跳跃高度与动画一起调。太短仍然“差一点”，太长会让玩家
+        明显离开平台后还能起跳，规则变得不可信。调试时显示剩余时间与最近一次起跳来源，
+        比只凭手感盲调更可靠。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>13 · 精灵表动画</h2>
+    <p>
+      把动作帧画进一张固定格子大小的精灵表。帧号 <code>n</code> 换算成
+      <code>col = n % cols</code>、<code>row = ⌊n / cols⌋</code>，源矩形就是
+      <code>(col·w, row·h, w, h)</code>。播放器按 <code>dt</code> 累加时间，
+      累计到 <code>1 / fps</code> 才换帧；动画速度因此与屏幕刷新率无关。
+    </p>
+    <div data-code-animation></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>量</th><th>公式 / 做法</th><th>例子</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>帧编号 → 格子</td><td><code>col = n % cols</code>，<code>row = ⌊n / cols⌋</code></td><td>帧 6、4 列 → 第 1 行第 2 列</td></tr>
+          <tr><td>单帧时长</td><td><code>1 / fps</code></td><td>8fps → 125ms</td></tr>
+          <tr><td>推进条件</td><td>累加 dt 到帧时长</td><td>60Hz 下约 7–8 个渲染帧换一次</td></tr>
+          <tr><td>非循环片段</td><td>最后一帧停住</td><td>Jump / 受击 / 一次性特效</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">动画 fps 不是渲染 fps</p>
+      <p>
+        屏幕可能每秒刷新 60 或 144 次，但角色动作可以只播放 8 帧。
+        用累加器按秒推进，才能让不同刷新率下的动作速度一致；
+        每帧直接给帧号加一会让高刷屏上的动画变快。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>14 · 虚拟分辨率</h2>
+    <p>
+      游戏先画进一张固定尺寸的离屏缓冲，再整张缩放呈现到窗口。窗口变大时，
+      逻辑坐标、碰撞与摄像机都不变，只改变最后一步的缩放倍率。
+      贴合模式取 <code>min(scaleX, scaleY)</code>；整数模式再向下取整并居中留黑。
+    </p>
+    <div data-code-viewport></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>量</th><th>公式 / 做法</th><th>例子</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>虚拟缓冲</td><td>固定尺寸，游戏按它绘制</td><td>320×180</td></tr>
+          <tr><td>贴合倍率</td><td><code>min(winW/vw, winH/vh)</code></td><td>320×180 放进 883×497 → 2.76×</td></tr>
+          <tr><td>整数倍率</td><td><code>floor(贴合倍率)</code></td><td>2.76 → 2×，每个虚拟像素占 2×2</td></tr>
+          <tr><td>居中偏移</td><td><code>(winW − vw·scale) / 2</code></td><td>883 − 640 → 左右各 121.5px</td></tr>
+          <tr><td>平滑</td><td><code>imageSmoothingEnabled</code></td><td>false 保硬边；true 边缘变软</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">HUD 放在放大之后</p>
+      <p>
+        需要清晰文字时，不要把 HUD 画进低分辨率缓冲；等整张场景放大完成后再绘制 HUD
+        与调试信息，它们就能按窗口的实际像素渲染，不受虚拟像素大小限制。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>15 · 分层与脚点排序</h2>
+    <p>
+      2D 没有深度缓冲，先画远层与地面，再画同一行走平面上的实体。
+      实体的排序键是脚点 y，不是精灵中心：脚点小的先画，脚点大的后画；
+      相同 y 保持输入顺序。天空、地面、前景和 HUD 属于不同固定层，不要与实体混排。
+    </p>
+    <div data-code-depth></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>层</th><th>内容</th><th>排序</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>远层</td><td>天空、远山、林线</td><td>固定，最远先画</td></tr>
+          <tr><td>地面</td><td>草地、路径、石块</td><td>固定，先铺底</td></tr>
+          <tr><td>世界实体</td><td>玩家、NPC、路牌、树</td><td><code>layer</code> 升序，再 <code>footY</code> 升序</td></tr>
+          <tr><td>前景 / UI</td><td>蕨叶、HUD、调试标签</td><td>固定，最后画</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">层次也影响可读性</p>
+      <p>
+        远景降低饱和度、细节和运动，近景提高对比与细节，玩家才不会被背景抢走注意力。
+        先用固定层建立空间，再在同层内用脚点 Y 解决遮挡，顺序不能反。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>16 · 程序化生成与连通性</h2>
+    <p>
+      程序化生成是一条可重复运行的算法；随机源接上 seed 后，同 seed + 同参数
+      会得到同一输出。生成洞穴后不要直接交给玩家：用四邻域 Flood Fill
+      找出连通区，把关键对象放在主区域里，再封住或连接孤立区域。
+    </p>
+    <div data-code-procedural></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>检查</th><th>做法</th><th>失败时</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>可复现性</td><td>保存 seed、算法版本与全部参数</td><td>重新用同一组输入生成</td></tr>
+          <tr><td>主连通区</td><td>四邻域 Flood Fill，按面积排序</td><td>封住孤岛或凿隧道</td></tr>
+          <tr><td>关键对象可达</td><td>出生点、出口、核心都从主区域选</td><td>换点或重掷 seed</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">生成器后面接验证器</p>
+      <p>
+        “地图生成成功”不等于“关卡能玩”。把连通性、出口可达、必要资源可达
+        写成纯函数并测试；验证失败就重试、修补或退化到手工关卡。
+        seed 只保证生成结果可复现，不保存玩家对世界做的修改。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>17 · 分离轴定理</h2>
+    <p>
+      对两个凸多边形，候选轴只需要两个形状每条边的法线。把顶点投影到轴上，
+      得到每个形状的 <code>[min, max]</code> 区间；任一轴上的区间不重叠，
+      就找到了分离轴。所有轴都重叠，才判定碰撞；重叠最短的轴可以作为
+      MTV（最小平移向量）的方向候选。
+    </p>
+    <div data-code-sat></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>步骤</th><th>做法</th><th>结果</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>候选轴</td><td>每条边的法线，归一化并去掉平行重复</td><td>两个旋转矩形最多 4 条</td></tr>
+          <tr><td>投影</td><td><code>dot(vertex, axis)</code> 的最小/最大值</td><td>每个形状一段一维区间</td></tr>
+          <tr><td>判定</td><td><code>min(maxA, maxB) − max(minA, minB)</code></td><td><code>≤ 0</code> 分离；全部 <code>&gt; 0</code> 碰撞</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">先粗筛，再精检</p>
+      <p>
+        AABB 很便宜，但对旋转物体会把角落的空白也算进去；SAT 精确到凸多边形本身，
+        却要为每条候选轴做投影。大场景先用 AABB 或空间分区排除明显不相交的对象，
+        再对候选做 SAT。SAT 回答“是否碰撞”，不自动完成碰撞响应。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>18 · 连续碰撞（扫掠 AABB）</h2>
+    <p>
+      单步检测只看帧末快照：一帧位移超过墙厚加子弹尺寸时，子弹可能整个越过墙。
+      扫掠 AABB 把这一帧的位移看成线段，分别在 x/y 轴求进入与离开时间，
+      <code>entry</code> 取较晚者、<code>exit</code> 取较早者；最早接触发生在
+      <code>max(0, entry)</code>，两轴中较晚进入的一侧决定法线。
+    </p>
+    <div data-code-swept></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>情况</th><th>结果</th><th>要注意</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>起点已经重叠</td><td><code>time = 0</code>、<code>startedOverlapping = true</code></td><td>法线为 (0, 0)，应先推出</td></tr>
+          <tr><td>某一轴整段无交集</td><td><code>hit = false</code>、<code>time = 1</code></td><td>contact 是位移末端中心</td></tr>
+          <tr><td>起点贴墙但正在远离</td><td>未命中</td><td>只在 t=0 接触，之后不会相遇</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>19 · 迷宫生成与求解</h2>
+    <p>
+      完美迷宫是格子图上的一棵生成树：格子是节点，打通的相邻墙是边。
+      递归回溯每次随机挑一个未访问邻居并向深处走，走廊长、死胡同多；
+      Binary Tree 每格只向上或向左连一条父边，结构均匀但明显偏向一侧。
+      两种算法都保证连通、无环，N 个格子恰好打通 N − 1 条边。
+    </p>
+    <div data-code-maze></div>
+    <div class="callout">
+      <p class="callout-title">先验结构，再验可玩</p>
+      <p>
+        生成后先检查 <code>carvedLinks = N − 1</code>、<code>passageTiles = 2N − 1</code>
+        与 <code>connected</code>，再用 BFS 求起点到终点的最短解路径。所有通道边代价为 1，
+        四邻域 BFS 已经最优，不需要 A* 的启发式；同 seed 只保证同算法同参数可复现，
+        换算法会改变随机数的消耗顺序。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>20 · 事件总线</h2>
+    <p>
+      发布者只调用 <code>emit</code>，不持有订阅者引用；订阅者用 <code>on</code> /
+      <code>once</code> 登记，用返回的取消函数或 <code>off</code> 注销。
+      <code>emit</code> 返回成功送达数，方便在 HUD 或调试面板里核对扇出；
+      发送前复制监听者列表，所以处理函数在本轮增删订阅不会打乱遍历。
+    </p>
+    <div data-code-events></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>方法</th><th>语义</th><th>关键点</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>on</code></td><td>登记常驻监听者</td><td>返回幂等取消函数</td></tr>
+          <tr><td><code>once</code></td><td>触发前先注销自己</td><td>处理函数抛错也只执行一次</td></tr>
+          <tr><td><code>off</code></td><td>按函数引用移除同一事件上的全部登记</td><td>返回是否真的移除了</td></tr>
+          <tr><td><code>emit</code></td><td>同步投递，返回送达数</td><td>单个监听者抛错会被隔离</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">解耦不等于没有顺序</p>
+      <p>
+        “发布者不认识订阅者”不等于“事件顺序无所谓”。同一事件按登记顺序同步调用，
+        需要跨帧延迟或优先级时，应在总线之上再加队列；注销由订阅者自己负责，
+        页面卸载时必须调用取消函数，避免旧场景继续收到事件。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>21 · 性能诊断</h2>
+    <p>
+      平均 FPS 会把少数长帧摊平：60 帧里 1 帧 100ms，平均值仍可能接近预算。
+      用有界环形缓冲保存最近若干帧时间，同时看平均值、P50、P95、最大值与超预算比例，
+      才能区分“稳定偏慢”和“偶发尖刺”。采样要用相邻 rAF 时间戳，不要用被夹住的 dt。
+    </p>
+    <div data-code-stats></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>指标</th><th>回答的问题</th><th>局限</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>平均帧时间 / FPS</td><td>整体跑得有多快</td><td>被少数尖峰或长窗口摊平</td></tr>
+          <tr><td>P95 / 最大值</td><td>最差的时候有多差</td><td>最近秩百分位在样本少时等于最大值</td></tr>
+          <tr><td>超预算比例</td><td>多少帧错过 16.7ms</td><td>高刷屏要按实际刷新率换算预算</td></tr>
+          <tr><td>环形缓冲</td><td>内存固定、只看最近窗口</td><td>旧样本会被覆盖，不能代表整局</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">先测量，再优化</p>
+      <p>
+        没有基线就不要动代码。先确认瓶颈在 CPU、GPU 还是内存，再用同一组输入与负载复测；
+        只优化占大头的部分，并保留优化前的分布作为对照。
       </p>
     </div>
   </section>
@@ -412,6 +817,422 @@ while (!samePoint(path[0], start)) {
   if (!parent) return null; // 不可达
   path.unshift(parent);
 }`,
+    ),
+  );
+
+  const prototypeSlot = root.querySelector<HTMLElement>("[data-code-prototype]");
+  prototypeSlot?.append(
+    codeBlock(
+      "prototype-frame.ts",
+      `// 一帧的胶水顺序：输入 → 移动/碰撞 → AI → 摄像机 → 绘制
+function frame(dt: number): void {
+  if (state === "playing") {
+    movePlayer(dt);      // 读输入，归一化方向，分轴解算
+    moveEnemy(dt);       // 按需重算 A*，再沿 waypoint 前进
+    collectPickups();    // AABB 重叠
+    checkCaught();       // 敌人碰到玩家
+  }
+  followCamera(dt);      // 用更新后的玩家位置
+  draw();                // 最后才清屏、绘制
+}`,
+    ),
+  );
+
+  const fsmSlot = root.querySelector<HTMLElement>("[data-code-fsm]");
+  fsmSlot?.append(
+    codeBlock(
+      "finite-state-machine.ts",
+      `type State = "patrol" | "chase" | "search" | "return";
+
+interface Context {
+  guard: Vec2;
+  player: Vec2;
+  lastSeen: Vec2;
+  lostTimer: number;
+}
+
+const states: Record<State, StateDefinition<State, Context>> = {
+  patrol: {
+    update(ctx, dt) {
+      if (canSee(ctx)) return "chase";
+      moveAlongPatrol(ctx, dt);
+      return null;
+    },
+  },
+  chase: {
+    enter(ctx) { ctx.lostTimer = 0; },
+    update(ctx, dt) {
+      if (canSee(ctx)) {
+        ctx.lastSeen = { ...ctx.player };
+        ctx.lostTimer = 0;
+        return null;
+      }
+      ctx.lostTimer += dt;
+      return ctx.lostTimer > 0.8 ? "search" : null;
+    },
+  },
+  search: { update(ctx, dt) { /* ... */ return null; } },
+  return: { update(ctx, dt) { /* ... */ return null; } },
+};
+
+let current: State = "patrol";
+
+function transition(next: State, ctx: Context): void {
+  if (next === current) return;
+  states[current].exit?.(ctx);
+  current = next;
+  states[next].enter?.(ctx);
+}
+
+function update(ctx: Context, dt: number): void {
+  const next = states[current].update(ctx, dt);
+  if (next !== null) transition(next, ctx);
+}`,
+    ),
+  );
+
+  const broadPhaseSlot = root.querySelector<HTMLElement>("[data-code-broad-phase]");
+  broadPhaseSlot?.append(
+    codeBlock(
+      "broad-phase.ts",
+      `const tree = buildQuadTree(items, world, {
+  capacity: 4,
+  maxDepth: 5,
+});
+
+// 宽阶段：四叉树分组 + AABB 相交，得到候选对
+const candidates = collectPairs(tree);
+
+// 窄阶段：圆与圆的精确判断
+const contacts = candidates.filter(({ a, b }) =>
+  circleOverlap(circleOf(a.value), circleOf(b.value)),
+);
+
+// 暴力法需要检查的组合数
+const allPairs = (items.length * (items.length - 1)) / 2;`,
+    ),
+  );
+
+  const objectPoolSlot = root.querySelector<HTMLElement>("[data-code-object-pool]");
+  objectPoolSlot?.append(
+    codeBlock(
+      "object-pool.ts",
+      `const pool = new ObjectPool<Bullet>({
+  capacity: 180,
+  create: (slot) => ({ slot, uses: 0, x: 0, y: 0, vx: 0, vy: 0 }),
+});
+
+function fire(): boolean {
+  const bullet = pool.acquire();
+  if (!bullet) return false; // 池满：丢弃、扩容或提前回收
+
+  bullet.x = turret.x;
+  bullet.y = turret.y;
+  bullet.vx = Math.cos(angle) * BULLET_SPEED;
+  bullet.vy = Math.sin(angle) * BULLET_SPEED;
+  return true;
+}
+
+function recycle(bullet: Bullet): void {
+  pool.release(bullet);
+}`,
+    ),
+  );
+
+  const jumpSlot = root.querySelector<HTMLElement>("[data-code-jump]");
+  jumpSlot?.append(
+    codeBlock(
+      "jump-forgiveness.ts",
+      `function updateJump(dt: number, grounded: boolean) {
+  if (grounded) {
+    coyoteRemaining = coyoteWindow;
+    wasGrounded = true;
+  } else if (wasGrounded) {
+    coyoteRemaining = coyoteWindow; // 刚离开地面，开始倒计时
+    wasGrounded = false;
+  } else {
+    coyoteRemaining = Math.max(0, coyoteRemaining - dt);
+  }
+
+  if (pressed) {
+    pressed = false;
+    if (grounded || coyoteRemaining > 0) {
+      const source = grounded ? "ground" : "coyote";
+      coyoteRemaining = 0;
+      bufferRemaining = 0;
+      wasGrounded = false;
+      return source;
+    }
+  }
+  if (bufferRemaining > 0 && grounded) {
+    coyoteRemaining = 0;
+    bufferRemaining = 0;
+    wasGrounded = false;
+    return "buffer";
+  }
+
+  bufferRemaining = Math.max(0, bufferRemaining - dt);
+  return null;
+}
+
+// 主循环：按下沿 → 物理/碰撞 → 消费跳跃请求
+const jumpDown = keyboard.isDown(" ", "w", "arrowup");
+if (jumpDown && !jumpWasDown) jump.press();
+jumpWasDown = jumpDown;
+
+moveAndCollide(dt); // grounded 在这一步更新
+
+const source = updateJump(dt, grounded);
+if (source !== null) {
+  velocityY = -JUMP_SPEED;
+  grounded = false;
+}`,
+    ),
+  );
+
+  const animationSlot = root.querySelector<HTMLElement>("[data-code-animation]");
+  animationSlot?.append(
+    codeBlock(
+      "sprite-animation.ts",
+      `// 源矩形：线性帧号 → 精灵表里的格子
+const col = frame % SHEET_COLS;
+const row = Math.floor(frame / SHEET_COLS);
+
+ctx.imageSmoothingEnabled = false;
+ctx.drawImage(
+  sheet,
+  col * CELL_W, row * CELL_H, CELL_W, CELL_H,
+  dx, dy, CELL_W * scale, CELL_H * scale,
+);
+
+// 时间累加器：够一帧才推进，动画 fps 与渲染 fps 解耦
+elapsed += dt;
+while (elapsed >= 1 / fps) {
+  elapsed -= 1 / fps;
+
+  if (frameIndex < frames.length - 1) {
+    frameIndex += 1;
+  } else if (loop) {
+    frameIndex = 0;
+  } else {
+    elapsed = 0; // 非循环片段停在最后一帧
+    break;
+  }
+}`,
+    ),
+  );
+
+  const viewportSlot = root.querySelector<HTMLElement>("[data-code-viewport]");
+  viewportSlot?.append(
+    codeBlock(
+      "virtual-resolution.ts",
+      `const buffer = document.createElement("canvas");
+buffer.width = VIRTUAL_W;
+buffer.height = VIRTUAL_H;
+const bctx = buffer.getContext("2d")!;
+bctx.imageSmoothingEnabled = false;
+
+// 游戏只按虚拟分辨率绘制
+bctx.clearRect(0, 0, VIRTUAL_W, VIRTUAL_H);
+drawGame(bctx, world, camera);
+
+// 贴合：保证整张画面都放得下；整数：只取完整像素倍率
+const fitScale = Math.min(windowW / VIRTUAL_W, windowH / VIRTUAL_H);
+const scale = integer
+  ? Math.max(1, Math.floor(fitScale))
+  : fitScale;
+const drawW = VIRTUAL_W * scale;
+const drawH = VIRTUAL_H * scale;
+
+ctx.imageSmoothingEnabled = smoothing;
+ctx.drawImage(
+  buffer,
+  0, 0, VIRTUAL_W, VIRTUAL_H,
+  (windowW - drawW) / 2, (windowH - drawH) / 2, drawW, drawH,
+);`,
+    ),
+  );
+
+  const depthSlot = root.querySelector<HTMLElement>("[data-code-depth]");
+  depthSlot?.append(
+    codeBlock(
+      "draw-order.ts",
+      `// 固定层：远 → 近
+drawSky();
+drawFarRidge();
+drawGround();
+
+// 同一行走平面：图层优先，其次脚点 Y
+const ordered = sortForDrawing([...props, ...actors]);
+for (const entity of ordered) {
+  drawEntity(entity);
+}
+
+// 固定前景与屏幕空间 UI
+drawForeground();
+drawHud();
+
+// 核心排序（稳定：相同键保持输入顺序）
+function sortForDrawing(items) {
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) =>
+      a.item.layer - b.item.layer ||
+      a.item.footY - b.item.footY ||
+      a.index - b.index
+    )
+    .map(({ item }) => item);
+}`,
+    ),
+  );
+
+  const proceduralSlot = root.querySelector<HTMLElement>("[data-code-procedural]");
+  proceduralSlot?.append(
+    codeBlock(
+      "procedural.ts",
+      `// 同 seed + 同参数 → 同一条伪随机序列
+const cave = generateCave({
+  seed: 50,
+  width: 56,
+  height: 28,
+  fill: 0.62,
+  smoothSteps: 3,
+});
+
+// 生成之后验货：四邻域 Flood Fill
+const regions = findCaveRegions(cave);
+const main = regions[0]; // 面积最大的连通区
+const reachable = main.size / countFloors(cave);
+
+// 出口、出生点等关键对象从 main.cells 里选，
+// 不要从所有地面格子里随机挑。`,
+    ),
+  );
+
+  const satSlot = root.querySelector<HTMLElement>("[data-code-sat]");
+  satSlot?.append(
+    codeBlock(
+      "sat.ts",
+      `// 候选轴：两个凸多边形的边法线，平行方向去重
+const axes = collectAxes(a, b);
+
+for (const axis of axes) {
+  const pa = projectPolygon(a, axis);
+  const pb = projectPolygon(b, axis);
+  const overlap =
+    Math.min(pa.max, pb.max) - Math.max(pa.min, pb.min);
+
+  if (overlap <= 0) {
+    return { colliding: false, axis }; // 找到分离轴
+  }
+}
+
+// 所有候选轴都重叠，才判定碰撞
+return { colliding: true };`,
+    ),
+  );
+
+  const sweptSlot = root.querySelector<HTMLElement>("[data-code-swept]");
+  sweptSlot?.append(
+    codeBlock(
+      "swept.ts",
+      `// deltaX / deltaY > 0 时；负方向把 entry/exit 对调，
+// delta = 0 时只有区间已重叠才可能相交
+const xEntry = (solid.x - (moving.x + moving.w)) / deltaX;
+const xExit = (solid.x + solid.w - moving.x) / deltaX;
+const yEntry = (solid.y - (moving.y + moving.h)) / deltaY;
+const yExit = (solid.y + solid.h - moving.y) / deltaY;
+
+const entry = Math.max(xEntry, yEntry);
+const exit = Math.min(xExit, yExit);
+if (entry > exit || entry > 1 || exit < 0) return miss;
+
+const hit = sweptAABB(bullet, wall, vx * dt, vy * dt);
+if (hit.hit && !hit.startedOverlapping) {
+  // time 是整段位移的比例：0 = 帧首，1 = 帧末
+  bullet.x += vx * dt * hit.time;
+  bullet.y += vy * dt * hit.time;
+
+  // normal 从墙面指向移动体；沿它清零朝向墙面的速度
+  const into = vx * hit.normal.x + vy * hit.normal.y;
+  if (into < 0) {
+    vx -= hit.normal.x * into;
+    vy -= hit.normal.y * into;
+  }
+}`,
+    ),
+  );
+
+  const mazeSlot = root.querySelector<HTMLElement>("[data-code-maze]");
+  mazeSlot?.append(
+    codeBlock(
+      "maze.ts",
+      `const maze = generateMaze({
+  seed: 19,
+  width: 27,
+  height: 15,
+  algorithm: "binary-tree",
+});
+
+const stats = mazeStats(maze);
+// 完美迷宫：carvedLinks = N − 1、passageTiles = 2N − 1
+// deadEnds 与 solutionLength 因算法而异，connected 应为 true
+
+const path = solveMaze(maze); // 瓦片索引数组；不可达返回 []`,
+    ),
+  );
+
+  const eventsSlot = root.querySelector<HTMLElement>("[data-code-events]");
+  eventsSlot?.append(
+    codeBlock(
+      "events.ts",
+      `type GameEvents = {
+  "coin:collected": { value: number };
+  "enemy:defeated": { id: string };
+};
+
+const bus = createEventBus<GameEvents>();
+
+const onCoin = ({ value }: GameEvents["coin:collected"]) => {
+  hud.gold += value;
+};
+const offHud = bus.on("coin:collected", onCoin);
+
+bus.once("enemy:defeated", ({ id }) => {
+  achievements.unlock("first-blood", id);
+});
+
+const delivered = bus.emit("coin:collected", { value: 5 });
+
+offHud();                            // on / once 都返回幂等取消函数
+bus.off("coin:collected", onCoin);    // 或按函数引用移除
+bus.listenerCount("coin:collected");  // 当前监听者数量`,
+    ),
+  );
+
+  const statsSlot = root.querySelector<HTMLElement>("[data-code-stats]");
+  statsSlot?.append(
+    codeBlock(
+      "frameStats.ts",
+      `const stats = new FrameStatsBuffer({
+  capacity: 150,
+  budgetMs: 1000 / 60,
+});
+
+let last = performance.now();
+function frame(now: number) {
+  stats.push(now - last); // 相邻 rAF 时间戳；不要用被夹住的 dt
+  last = now;
+
+  const s = stats.summary();
+  // s.meanMs / s.fps / s.p50Ms / s.p95Ms / s.maxMs
+  // s.overBudget / s.overBudgetRatio / s.budgetMs
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+stats.reset(); // 清空当前窗口，容量与预算保持`,
     ),
   );
 

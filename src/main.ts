@@ -70,10 +70,8 @@ function updateChrome(route: Route): void {
     link.classList.toggle("is-active", active);
     if (active) {
       link.setAttribute("aria-current", "page");
-      // 手机端导航是横向滚动条：切到后面的章节时把当前项带进视野。
-      if (window.matchMedia("(max-width: 900px)").matches) {
-        link.scrollIntoView({ block: "nearest", inline: "nearest" });
-      }
+      // 桌面侧栏与手机横栏都可能滚动：切章时把当前项带进视野。
+      link.scrollIntoView({ block: "nearest", inline: "nearest" });
     } else {
       link.removeAttribute("aria-current");
     }

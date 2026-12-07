@@ -13,6 +13,20 @@ import { cameraChapter } from "./ch04-camera";
 import { responseChapter } from "./ch05-response";
 import { sceneTreeChapter } from "./ch06-scene-tree";
 import { pathfindingChapter } from "./ch07-pathfinding";
+import { prototypeChapter } from "./ch08-prototype";
+import { fsmChapter } from "./ch09-fsm";
+import { broadPhaseChapter } from "./ch10-broad-phase";
+import { objectPoolChapter } from "./ch11-object-pool";
+import { jumpForgivenessChapter } from "./ch12-jump-forgiveness";
+import { spriteAnimationChapter } from "./ch13-sprite-animation";
+import { virtualResolutionChapter } from "./ch14-virtual-resolution";
+import { layeringChapter } from "./ch15-layering";
+import { proceduralChapter } from "./ch16-procedural";
+import { satChapter } from "./ch17-sat";
+import { continuousCollisionChapter } from "./ch18-continuous-collision";
+import { mazeChapter } from "./ch19-maze";
+import { eventsChapter } from "./ch20-events";
+import { profilingChapter } from "./ch21-profiling";
 
 /** 章节顺序即学习路径，导航与首页都从这里生成。 */
 export const chapters: Chapter[] = [
@@ -23,4 +37,18 @@ export const chapters: Chapter[] = [
   responseChapter,
   sceneTreeChapter,
   pathfindingChapter,
+  prototypeChapter,
+  fsmChapter,
+  broadPhaseChapter,
+  objectPoolChapter,
+  jumpForgivenessChapter,
+  spriteAnimationChapter,
+  virtualResolutionChapter,
+  layeringChapter,
+  proceduralChapter,
+  satChapter,
+  continuousCollisionChapter,
+  mazeChapter,
+  eventsChapter,
+  profilingChapter,
 ];

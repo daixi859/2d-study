@@ -695,7 +695,15 @@ function reconstruct(
     }
 
     const nextSlot = root.querySelector<HTMLElement>("[data-next]");
-    if (nextSlot) nextSlot.append(renderNextLink(null));
+    if (nextSlot) {
+      nextSlot.append(
+        renderNextLink({
+          slug: "prototype",
+          number: "08",
+          navTitle: "最小原型",
+        }),
+      );
+    }
 
     return () => {
       stopLoop();
