@@ -24,6 +24,7 @@ const navEl: HTMLElement = nav;
 function routeKey(route: Route): string {
   if (route.kind === "home") return "home";
   if (route.kind === "reference") return "reference";
+  if (route.kind === "game") return "game";
   if (route.kind === "doc") return `docs/${route.doc.slug}`;
   return `ch/${route.chapter.slug}`;
 }
@@ -53,7 +54,16 @@ function buildNav(): void {
     );
   }
 
-  navEl.append(el("p", { class: "nav-heading", text: "文献" }));
+  navEl.append(
+    el("p", { class: "nav-heading", text: "毕业作品" }),
+    el(
+      "a",
+      { class: "nav-item nav-item-feature", attrs: { href: "#/game", "data-route": "game" } },
+      el("span", { class: "nav-num", text: "EX" }),
+      el("span", { class: "nav-label", text: "闭馆之后" }),
+    ),
+    el("p", { class: "nav-heading", text: "文献" }),
+  );
 
   for (const doc of docs) {
     navEl.append(
@@ -101,6 +111,8 @@ function updateChrome(route: Route): void {
     document.title = `${route.doc.number} ${route.doc.title} · 2DGD Study Lab`;
   } else if (route.kind === "reference") {
     document.title = "速查表 · 2DGD Study Lab";
+  } else if (route.kind === "game") {
+    document.title = "闭馆之后 · 毕业作品 · 2DGD Study Lab";
   } else {
     document.title = "2DGD Study Lab · 交互式 Canvas 教学库";
   }

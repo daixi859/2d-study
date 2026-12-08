@@ -22,25 +22,9 @@ const heroTemplate = /* html */ `
         <span class="hero-line"><em>画在 Canvas 上。</em></span>
       </h1>
       <p class="hero-lead">
-        不只看公式。亲手拖动形状、制造卡顿、漫游世界，让游戏循环、向量、碰撞响应、摄像机、
-        场景树与 A* 寻路在浏览器里跑起来，把它们拼成一个能通关的小原型，再给守卫装上
-        巡逻、追击与搜索的状态机，用四叉树宽阶段扩大碰撞检测的规模，
-        用对象池复用弹幕，把创建成本移到加载阶段，
-        用 coyote time 与 jump buffer 给平台跳跃的输入留出宽容窗口，
-        把动作帧打包进精灵表，让动画由时间而不是刷新率驱动，
-        用虚拟分辨率把低分辨率像素画稳定地放进任意窗口，
-        再用分层与脚点排序决定角色和场景道具谁盖住谁，
-        用固定种子生成可复现的洞穴，并验证它是否真的走得通，
-        用分离轴定理判断旋转后的凸形是否真的接触，
-        再用扫掠 AABB 看住一帧内的高速位移，用生成树算法雕出连通且可复现的迷宫，
-        用事件总线拆开系统之间的耦合，最后用真实帧时间分布决定该优化什么，
-        再让地图变成一张可查询的瓦片网格，把碰撞从“遍历所有墙”换成“只看角色压到的格子”，
-        用一个 3×3 矩阵统一平移、旋转、缩放与剪切，并用逆矩阵把鼠标点送回局部坐标，
-        最后用决策树与行为树把守卫的感知、优先级和 running 状态组织成一棵可观察的树，
-        再用无敌帧、击退惯性与角落修正，让受击和擦边的跳跃都变得公平可读，
-        最后用带版本号的 JSON 存档让进度退出后还在，用场景栈把暂停、加载与房间切换
-        组织成可恢复的层。
-        每一章都从一个可操作的实验开始。
+        每一章都从一个能玩的画布开始：先亲手制造卡顿、拖动形状、把角色送进墙里，
+        再回头读公式。二十八章走完，你会有一个带主循环、碰撞、摄像机、寻路、存档与
+        暂停的最小原型——不是看懂，而是能写出来。
       </p>
       <div class="hero-actions">
         <a class="btn btn-accent" href="#/ch/loop">从第 01 章开始</a>
@@ -90,37 +74,52 @@ const heroTemplate = /* html */ `
   </section>
 
   <section class="home-section">
-    <h2 class="section-title">二十八章 + 七篇文献，一条从像素到可扩展原型的路径</h2>
+    <h2 class="section-title">一条从像素到原型的路径</h2>
     <p class="section-lead">
-      顺序经过设计：先让时间动起来，再让物体有方向，然后让它们相撞并把彼此推开，
-      把整张地图装进一扇窗口，用一棵树把物体组织起来，让角色在网格上自己找路，
-      把所有系统接进同一个循环，用状态机给敌人一个能观察的“大脑”，
-      用四叉树宽阶段让大量对象仍然保持可检测，用对象池让弹幕的生命周期变得可预测，
-      用两个短计时器修正输入时机，用精灵表与时间累加器驱动角色动作，
-      把整张低分辨率画面缩放呈现，让像素画不再随窗口尺寸变形，
-      再用图层与脚点 Y 排序安排 2D 世界的遮挡，
-      用 seed 与连通性验证把随机世界变成可复现、可检查的关卡，
-      用边法线与投影区分 AABB 误报和真正的凸形碰撞，
-      再用扫掠检测接住一帧内的高速位移，用生成树算法保证迷宫连通且可复现，
-      用事件总线让发布者与订阅者互不认识，最后用帧时间百分位找出平均 FPS 藏起来的尖刺，
-      再把地图拆成瓦片数组，用一次坐标换算把碰撞查询缩小到玩家覆盖的几格，
-      用 3×3 仿射矩阵统一缩放、旋转、剪切与平移，并用逆矩阵把鼠标拾取变回局部矩形测试，
-      最后把守卫的视觉、听觉与攻击距离组织成决策树和行为树，观察 running 与抢占如何改变执行。
-      再用无敌帧把持续接触拆成可读的单次伤害，用击退惯性与角落修正让受击和擦边跳跃都可预期。
-      然后用 version 字段与迁移链把存档结构的变化挡在玩家之外，用场景栈把暂停、加载与房间切换
-      组织成可恢复的层。
-      每一步都只引入下一章需要的最小概念。
+      顺序不是按知识点分类，而是按“下一步非做不可”的理由排列：先让时间动起来，
+      再让物体有方向，然后让它们相撞、被推开、进入同一扇摄像机窗口。
+      每一步只引入下一章需要的最小概念。
     </p>
     <div class="chapter-grid" data-chapter-grid></div>
   </section>
 
   <section class="home-section">
+    <h2 class="section-title">毕业作品：一局十分钟的展馆潜行</h2>
+    <p class="section-lead">
+      二十八章的系统不只需要被单独理解，还要在同一帧里排队。这个小组装把主循环、
+      碰撞、摄像机、寻路、状态机、视野、暂停与存档装进同一个关卡：你是闭馆后还在馆里的
+      人，要带走三件藏品，再避开三名守卫的视线。
+    </p>
+    <a class="game-teaser" href="#/game">
+      <span class="game-teaser-poster" aria-hidden="true">
+        <span class="game-teaser-mark">EX</span>
+        <span class="game-teaser-cone"></span>
+        <span class="game-teaser-diamond"></span>
+        <span class="game-teaser-grid"></span>
+      </span>
+      <span class="game-teaser-copy">
+        <span class="game-teaser-kicker">AFTER HOURS · 综合实践</span>
+        <span class="game-teaser-title">闭馆之后</span>
+        <span class="game-teaser-lead">
+          三件藏品、三名守卫、一扇要带齐藏品才开的出口。蹲下、丢硬币、切断视线，
+          然后从东南角离开。
+        </span>
+        <span class="game-teaser-meta">
+          <span>10 分钟</span>
+          <span>纯 Canvas</span>
+          <span>无外部素材</span>
+        </span>
+        <span class="game-teaser-cta">进入展馆 →</span>
+      </span>
+    </a>
+  </section>
+
+  <section class="home-section">
     <h2 class="section-title">七篇文献：补上交互之外的判断</h2>
     <p class="section-lead">
-      有些主题不适合做成画布实验——难度曲线、感知公平、可访问性、测试策略，
-      它们需要在文字里慢慢读。这七篇中文文献从原书对应章节重新组织，
-      每篇都标出原文出处，并给出可勾选的检查清单。它们不是章节的替代品，
-      而是实验之间的「为什么」。
+      难度曲线、感知公平、可访问性、测试策略——这些判断不适合做成画布实验，
+      只能在文字里慢慢读。七篇文献从原书对应章节重新组织，标出出处，
+      并附上可勾选的检查清单。
     </p>
     <div class="chapter-grid" data-doc-grid></div>
   </section>
@@ -160,13 +159,10 @@ export function renderHome(root: HTMLElement): () => void {
         el(
           "a",
           { class: "chapter-card", attrs: { href: `#/ch/${chapter.slug}` } },
-          el("span", {
-            class: "chapter-card-number",
-            text: `第 ${chapter.number} 章 · ${chapter.kicker.split("·")[1]?.trim() ?? ""}`,
-          }),
+          el("span", { class: "chapter-card-number", text: chapter.number }),
           el("span", { class: "chapter-card-title", text: chapter.navTitle }),
           el("p", { class: "chapter-card-summary", text: chapter.summary }),
-          el("span", { class: "chapter-card-arrow", text: "进入实验 →" }),
+          el("span", { class: "chapter-card-arrow", text: "→" }),
         ),
       );
     }
@@ -179,13 +175,10 @@ export function renderHome(root: HTMLElement): () => void {
         el(
           "a",
           { class: "chapter-card", attrs: { href: `#/docs/${doc.slug}` } },
-          el("span", {
-            class: "chapter-card-number",
-            text: `${doc.number} · ${doc.kicker.split("·")[1]?.trim() ?? ""}`,
-          }),
+          el("span", { class: "chapter-card-number", text: doc.number }),
           el("span", { class: "chapter-card-title", text: doc.navTitle }),
           el("p", { class: "chapter-card-summary", text: doc.summary }),
-          el("span", { class: "chapter-card-arrow", text: "阅读文献 →" }),
+          el("span", { class: "chapter-card-arrow", text: "→" }),
         ),
       );
     }

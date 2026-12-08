@@ -13,6 +13,10 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    /* 编辑工具的临时目录会让文件监视器抛 EBUSY，直接忽略。 */
+    watch: {
+      ignored: ["**/*.tmpdir/**"],
+    },
   },
   build: {
     target: "es2022",

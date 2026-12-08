@@ -42,6 +42,7 @@ npm run dev
 - 第 26 章 受击反馈：`#/ch/hit-feedback`
 - 第 27 章 存档与版本迁移：`#/ch/save-load`
 - 第 28 章 暂停与场景流：`#/ch/scene-flow`
+- 毕业作品《闭馆之后》：`#/game`
 - 文献：`#/docs/glossary`、`#/docs/difficulty-curves`、`#/docs/perceived-fairness`、
   `#/docs/game-flow`、`#/docs/accessibility`、`#/docs/testing`、`#/docs/non-optimizations`
 - 速查表：`#/reference`
@@ -78,6 +79,20 @@ npm run dev
 | 26 受击反馈 | 尖刺接触的无敌帧、击退惯性衰减与天花板角落修正 | `chapters/006_Advanced_Topics/006_Developing_Game_Mechanics/002_General_Purpose.md` |
 | 27 存档与版本迁移 | 收集核心、记录检查点、保存到 localStorage；载入 v1/v2 示例观察迁移链与校验 | `chapters/006_Advanced_Topics/006_Developing_Game_Mechanics/009_Savefiles.md`（原书该节目前为骨架，JSON 实现为本工作区扩展） |
 | 28 暂停与场景流 | 房间切换、加载闸门、Esc 暂停与场景栈可视化 | `chapters/004_GameDev_Basics/005_Game_Design_Tips/005_Loading_Screens.md` + `.../006_Gameplay_Flow.md` |
+
+## 毕业作品
+
+`#/game` 把前 28 章的系统装进一局十分钟的展馆潜行：带齐三件藏品后从东南出口离开，
+避开三名守卫的视野。蹲伏缩短被发现距离，三枚硬币制造噪音，警戒值涨满即失败，
+最好成绩写入 localStorage。它不是第 29 章，不进入章节顺序。
+
+地图、规则、绘制与页面分层在 `src/game/`；换题材时先改 `layout.ts`，再改 `sim.ts`
+的胜负条件，`render.ts` 只负责读状态画图。从这一局抽出的通用模块：
+
+- `src/core/fixedStep.ts`：固定步长累加器
+- `src/core/camera2d.ts`：死区跟随、世界边界与坐标互转
+- `src/core/gridRay.ts`：DDA 瓦片射线
+- `src/core/senses.ts`：扇形感知与视野多边形（与守卫判定同源）
 
 ## 非交互文献
 
@@ -130,6 +145,10 @@ study/
 │   │   ├── hitFeedback.ts   # 第 26 章无敌帧计时器、指数阻尼与天花板角落修正（带单元测试）
 │   │   ├── save.ts          # 第 27 章存档序列化、校验与版本迁移链（带单元测试）
 │   │   ├── sceneFlow.ts     # 第 28 章场景栈 push/pop/replace 与加载闸门（带单元测试）
+│   │   ├── fixedStep.ts     # 固定步长累加器（带单元测试）
+│   │   ├── camera2d.ts      # 摄像机死区跟随与世界边界钳制（带单元测试）
+│   │   ├── gridRay.ts       # DDA 瓦片射线与视线阻挡（带单元测试）
+│   │   ├── senses.ts        # 扇形感知、视线判定与视野多边形（带单元测试）
 │   │   ├── stage.ts         # Canvas 尺寸、DPR、ResizeObserver
 │   │   ├── loop.ts          # requestAnimationFrame 主循环
 │   │   ├── input.ts         # 键盘实时输入
@@ -143,7 +162,7 @@ study/
 │   ├── docs/
 │   │   ├── registry.ts      # 文献清单、顺序与元数据
 │   │   └── types.ts         # DocEntry 接口
-│   └── chapters/
+│   ├── chapters/
 │       ├── index.ts         # 章节注册表
 │       ├── home.ts          # 首页与实时 Canvas
 │       ├── ch01-loop.ts
@@ -175,6 +194,13 @@ study/
 │       ├── ch27-save-load.ts # 存档 JSON、v1/v2 迁移示例与坏存档校验
 │       ├── ch28-scene-flow.ts # 房间切换、加载闸门与暂停场景栈
 │       └── reference.ts     # 速查表
+│   └── game/
+│       ├── layout.ts        # 展馆地图、藏品、守卫路线与出口
+│       ├── agents.ts        # 玩家移动、守卫 FSM 与 A* 巡逻/追捕
+│       ├── sim.ts           # 警戒、拾取、硬币、抓捕与胜负规则
+│       ├── render.ts        # 场景、视野、小地图与画布提示
+│       ├── record.ts        # 最好成绩与 localStorage 读写
+│       └── page.ts          # #/game 页面、键盘、暂停与结果弹层
 ├── docs/                    # 7 篇非交互文献的 Markdown 源文件
 │   ├── glossary.md
 │   ├── difficulty-curves.md
@@ -193,7 +219,7 @@ study/
 
 ```bash
 npm run dev      # 开发服务器
-npm test         # Vitest 单元测试（向量、碰撞、分轴响应、变换、A*、竞技场地图、FSM、守卫 AI、四叉树、对象池、跳跃宽容、精灵动画、虚拟分辨率、分层排序、程序化生成、SAT、扫掠 AABB、迷宫生成、事件总线、帧时间统计、射线检测、瓦片地图、仿射矩阵、决策/行为树、受击反馈、存档迁移与场景栈）
+npm test         # Vitest 单元测试（向量、碰撞、分轴响应、变换、A*、竞技场地图、FSM、守卫 AI、四叉树、对象池、跳跃宽容、精灵动画、虚拟分辨率、分层排序、程序化生成、SAT、扫掠 AABB、迷宫生成、事件总线、帧时间统计、射线检测、瓦片地图、仿射矩阵、决策/行为树、受击反馈、存档迁移、场景栈、固定步长、摄像机、瓦片射线、扇形感知与游戏规则）
 npm run build    # tsc --noEmit + vite build
 npm run preview  # 预览生产构建
 ```
@@ -220,6 +246,7 @@ npm run preview  # 预览生产构建
 - 每帧先清屏，再按画家算法绘制。
 - 所有运动乘以 `dt`，并给 `dt` 封顶。
 - 教学页面以桌面浏览器为目标，不要求手机/触屏适配；新增章节无需移动端断点或手机验收。
+- 可复用规则保持纯函数：`src/game/sim.ts` 不碰 DOM，`render.ts` 只读状态画图。
 
 ## 许可与署名
 

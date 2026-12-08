@@ -13,18 +13,21 @@ import { docs, findDoc } from "./docs/registry";
 import type { DocEntry } from "./docs/types";
 import { renderChapterShell } from "./ui/chapter";
 import { renderDoc } from "./ui/article";
+import { renderGamePage } from "./game/page";
 
 export type Route =
   | { kind: "home" }
   | { kind: "chapter"; chapter: Chapter }
   | { kind: "doc"; doc: DocEntry }
-  | { kind: "reference" };
+  | { kind: "reference" }
+  | { kind: "game" };
 
 /** 把 #/ch/loop 这类 hash 解析成路由对象；未知路径回退到首页。 */
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, "").replace(/\/+$/, "");
 
   if (path === "" || path === "home") return { kind: "home" };
+  if (path === "game") return { kind: "game" };
   if (path === "reference") return { kind: "reference" };
 
   const chapterMatch = /^ch\/([a-z0-9-]+)$/.exec(path);
@@ -67,6 +70,8 @@ export function createRouter(
 
     if (route.kind === "home") {
       cleanup = renderHome(app);
+    } else if (route.kind === "game") {
+      cleanup = renderGamePage(app);
     } else if (route.kind === "reference") {
       renderReference(app);
     } else if (route.kind === "doc") {

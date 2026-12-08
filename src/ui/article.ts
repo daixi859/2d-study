@@ -30,10 +30,13 @@ function renderDocHeader(doc: DocEntry): HTMLElement {
       )
     : null;
 
+  const [, ...domainParts] = doc.kicker.split("·");
+  const domain = domainParts.join("·").trim() || doc.kicker;
+
   return el(
     "header",
     { class: "chapter-head article-head" },
-    el("p", { class: "chapter-kicker", text: doc.kicker }),
+    el("p", { class: "chapter-kicker", text: domain }),
     el("h1", { class: "chapter-title", text: doc.title }),
     el("p", { class: "chapter-subtitle", text: doc.subtitle }),
     el(
@@ -44,6 +47,12 @@ function renderDocHeader(doc: DocEntry): HTMLElement {
       el("span", { text: "非交互文献" }),
     ),
     source,
+    el(
+      "span",
+      { class: "chapter-folio", attrs: { "aria-hidden": "true" } },
+      el("span", { class: "chapter-folio-num", text: doc.number }),
+      el("span", { class: "chapter-folio-unit", text: "文献" }),
+    ),
   );
 }
 

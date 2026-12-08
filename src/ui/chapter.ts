@@ -13,6 +13,18 @@ import type { Chapter } from "../chapters/types";
  * 每个章节只需要关心正文，视觉一致性由这里保证。
  */
 export function renderChapterShell(chapter: Chapter): HTMLElement {
+  // kicker 形如“第 01 章 · 游戏开发基础”：编号移到页眉右上角的页脚号，
+  // 上方只留领域名，标题不再被两段元数据夹住。
+  const [, ...domainParts] = chapter.kicker.split("·");
+  const domain = domainParts.join("·").trim() || chapter.kicker;
+
+  const folio = el(
+    "span",
+    { class: "chapter-folio", attrs: { "aria-hidden": "true" } },
+    el("span", { class: "chapter-folio-num", text: chapter.number }),
+    el("span", { class: "chapter-folio-unit", text: "章" }),
+  );
+
   const source = chapter.source
     ? el(
         "p",
@@ -33,10 +45,11 @@ export function renderChapterShell(chapter: Chapter): HTMLElement {
   const header = el(
     "header",
     { class: "chapter-head" },
-    el("p", { class: "chapter-kicker", text: chapter.kicker }),
+    el("p", { class: "chapter-kicker", text: domain }),
     el("h1", { class: "chapter-title", text: chapter.title }),
     el("p", { class: "chapter-subtitle", text: chapter.subtitle }),
     source,
+    folio,
   );
 
   const body = el("div", { class: "chapter-body" });
