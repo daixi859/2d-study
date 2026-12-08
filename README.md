@@ -1,6 +1,6 @@
 # 2DGD Study Lab
 
-一个基于 Vite + TypeScript + Canvas 的交互式学习工作区，把《2D Game Development: From Zero to Hero》中的核心概念做成可以玩的实验。
+一个基于 Vite + React 19 + TypeScript + Canvas 的交互式学习工作区，把《2D Game Development: From Zero to Hero》中的核心概念做成可以玩的实验。
 
 > 这是独立的学习工作区，不是原书的官方版本。章节内容基于原书重新组织，演示代码为本工作区原创。
 
@@ -109,14 +109,26 @@ npm run dev
 文献以 Markdown 存放于 `docs/`，站点通过 `#/docs/<slug>` 渲染；正文只做阅读与检查清单，
 不包含 Canvas 实验。
 
+## 前端架构
+
+- 路由：React Router 的 `HashRouter`，保留 `#/`、`#/ch/<slug>`、`#/docs/<slug>`、`#/game`、`#/reference` 这些 URL。
+- 页面：`src/app/` 负责外壳与路由；`ChapterPage` 渲染页眉、`<chapter.Body />` 和上一章/下一章导航。
+- 实验：每章的 `Body` 只描述内容；演示组件在 `useEffect` 中创建 Canvas 与动画循环，React 负责控件、读数与布局。
+- 样式：仍是 `src/style.css` 的纸张、衬线标题与暖色高亮系统。
+
 ## 结构
 
 ```
 study/
 ├── index.html
 ├── src/
-│   ├── main.ts              # 导航 + 路由启动
-│   ├── router.ts            # 极小 hash 路由，负责章节挂载与清理
+│   ├── main.tsx             # createRoot + StrictMode 挂载
+│   ├── app/
+│   │   ├── App.tsx          # HashRouter、路由表、页面标题与滚动复位
+│   │   ├── Sidebar.tsx      # 侧边栏导航（NavLink 高亮）
+│   │   ├── HomePage.tsx     # 首页与 hero Canvas
+│   │   ├── ChapterPage.tsx  # 章节正文 + 下一章导航
+│   │   └── DocPage.tsx      # Markdown 文献、目录与页尾导航
 │   ├── style.css            # 统一视觉系统与响应式布局
 │   ├── core/
 │   │   ├── vec2.ts          # 向量运算（纯函数，带单元测试）
@@ -154,53 +166,53 @@ study/
 │   │   ├── input.ts         # 键盘实时输入
 │   │   └── draw.ts          # 箭头、虚线、网格、文字
 │   ├── ui/
-│   │   ├── dom.ts           # DOM 构造器、滑块、开关、分段选择器
-│   │   ├── chapter.ts       # 章节页眉、下一章导航
-│   │   ├── article.ts       # Markdown 文献页眉、目录、正文与页尾导航
-│   │   ├── code.ts          # 可复制的代码卡片
-│   │   └── quiz.ts          # 检索练习测验
+│   │   ├── kit.tsx          # React 控件：按钮、滑块、开关、分段选择与读数
+│   │   ├── ChapterHead.tsx  # 章节页眉
+│   │   ├── NextLink.tsx     # 章节末尾导航
+│   │   ├── CodeBlock.tsx    # 可复制的代码卡片
+│   │   └── QuizCard.tsx     # 检索练习测验
 │   ├── docs/
 │   │   ├── registry.ts      # 文献清单、顺序与元数据
 │   │   └── types.ts         # DocEntry 接口
 │   ├── chapters/
-│       ├── index.ts         # 章节注册表
-│       ├── home.ts          # 首页与实时 Canvas
-│       ├── ch01-loop.ts
-│       ├── ch02-vectors.ts
-│       ├── ch03-collision.ts
-│       ├── ch04-camera.ts
-│       ├── ch05-response.ts  # 平台跳跃与碰撞响应
-│       ├── ch06-scene-tree.ts # 编队与层级变换
-│       ├── ch07-pathfinding.ts # 网格画墙与 A* 搜索可视化
-│       ├── ch08-prototype.ts # 可通关的俯视竞技场原型
-│       ├── ch09-fsm.ts      # 巡逻/追击/搜索/返回的守卫状态机
-│       ├── ch10-broad-phase.ts # 四叉树宽阶段与暴力法对比
-│       ├── ch11-object-pool.ts # 对象池弹幕与新建/复用对比
-│       ├── ch12-jump-forgiveness.ts # 单向平台上的 coyote time 与落地缓冲
-│       ├── ch13-sprite-animation.ts # 精灵表裁切、循环片段与 dt 动画时钟
-│       ├── ch14-virtual-resolution.ts # 离屏缓冲、像素缩放与黑边
-│       ├── ch15-layering.ts # 图层顺序、脚点 Y 排序与前景遮挡
-│       ├── ch16-procedural.ts # 种子洞穴、主连通区与孤立洞窟
-│       ├── ch17-sat.ts      # 旋转矩形、AABB 误报与分离轴投影面板
-│       ├── ch18-continuous-collision.ts # 高速子弹单步隧穿与扫掠 AABB 对比
-│       ├── ch19-maze.ts     # 生成树迷宫、算法对比与 BFS 解路径
-│       ├── ch20-events.ts   # 发布者/订阅者事件总线与事件日志
-│       ├── ch21-profiling.ts # 帧时间分布、卡顿注入与预算线
-│       ├── ch22-raycasting.ts # 射线求最近命中、命中法线与视线遮挡
-│       ├── ch23-tilemap.ts  # 瓦片地图、候选格查询与平台碰撞
-│       ├── ch24-matrices.ts # 矩阵变换、退化检测与逆矩阵拾取
-│       ├── ch25-behavior-tree.ts # 守卫决策树/行为树、running 抢占与实时轨迹
-│       ├── ch26-hit-feedback.ts # 尖刺受击、无敌帧、击退惯性与角落修正
-│       ├── ch27-save-load.ts # 存档 JSON、v1/v2 迁移示例与坏存档校验
-│       ├── ch28-scene-flow.ts # 房间切换、加载闸门与暂停场景栈
-│       └── reference.ts     # 速查表
+│   │   ├── index.ts         # 章节注册表
+│   │   ├── types.ts         # Chapter 接口（含 React Body 组件）
+│   │   ├── ch01-loop.tsx
+│   │   ├── ch02-vectors.tsx
+│   │   ├── ch03-collision.tsx
+│   │   ├── ch04-camera.tsx
+│   │   ├── ch05-response.tsx  # 平台跳跃与碰撞响应
+│   │   ├── ch06-scene-tree.tsx # 编队与层级变换
+│   │   ├── ch07-pathfinding.tsx # 网格画墙与 A* 搜索可视化
+│   │   ├── ch08-prototype.tsx # 可通关的俯视竞技场原型
+│   │   ├── ch09-fsm.tsx      # 巡逻/追击/搜索/返回的守卫状态机
+│   │   ├── ch10-broad-phase.tsx # 四叉树宽阶段与暴力法对比
+│   │   ├── ch11-object-pool.tsx # 对象池弹幕与新建/复用对比
+│   │   ├── ch12-jump-forgiveness.tsx # 单向平台上的 coyote time 与落地缓冲
+│   │   ├── ch13-sprite-animation.tsx # 精灵表裁切、循环片段与 dt 动画时钟
+│   │   ├── ch14-virtual-resolution.tsx # 离屏缓冲、像素缩放与黑边
+│   │   ├── ch15-layering.tsx # 图层顺序、脚点 Y 排序与前景遮挡
+│   │   ├── ch16-procedural.tsx # 种子洞穴、主连通区与孤立洞窟
+│   │   ├── ch17-sat.tsx      # 旋转矩形、AABB 误报与分离轴投影面板
+│   │   ├── ch18-continuous-collision.tsx # 高速子弹单步隧穿与扫掠 AABB 对比
+│   │   ├── ch19-maze.tsx     # 生成树迷宫、算法对比与 BFS 解路径
+│   │   ├── ch20-events.tsx   # 发布者/订阅者事件总线与事件日志
+│   │   ├── ch21-profiling.tsx # 帧时间分布、卡顿注入与预算线
+│   │   ├── ch22-raycasting.tsx # 射线求最近命中、命中法线与视线遮挡
+│   │   ├── ch23-tilemap.tsx  # 瓦片地图、候选格查询与平台碰撞
+│   │   ├── ch24-matrices.tsx # 矩阵变换、退化检测与逆矩阵拾取
+│   │   ├── ch25-behavior-tree.tsx # 守卫决策树/行为树、running 抢占与实时轨迹
+│   │   ├── ch26-hit-feedback.tsx # 尖刺受击、无敌帧、击退惯性与角落修正
+│   │   ├── ch27-save-load.tsx # 存档 JSON、v1/v2 迁移示例与坏存档校验
+│   │   ├── ch28-scene-flow.tsx # 房间切换、加载闸门与暂停场景栈
+│   │   └── reference.tsx    # 速查表
 │   └── game/
 │       ├── layout.ts        # 展馆地图、藏品、守卫路线与出口
 │       ├── agents.ts        # 玩家移动、守卫 FSM 与 A* 巡逻/追捕
 │       ├── sim.ts           # 警戒、拾取、硬币、抓捕与胜负规则
 │       ├── render.ts        # 场景、视野、小地图与画布提示
 │       ├── record.ts        # 最好成绩与 localStorage 读写
-│       └── page.ts          # #/game 页面、键盘、暂停与结果弹层
+│       └── GamePage.tsx     # #/game 页面：HUD、键盘、暂停与结果弹层
 ├── docs/                    # 7 篇非交互文献的 Markdown 源文件
 │   ├── glossary.md
 │   ├── difficulty-curves.md
@@ -226,11 +238,12 @@ npm run preview  # 预览生产构建
 
 ## 添加一章
 
-1. 在 `src/chapters/` 新建 `ch<编号>-xxx.ts`，导出符合 `Chapter` 接口的对象。
-2. 在 `src/chapters/index.ts` 的 `chapters` 数组里注册。
-3. 把上一章的 `renderNextLink(...)` 指向新章节，新章节末尾指向速查表。
-4. 优先复用 `src/core/` 与 `src/ui/`；新的可复用组件放进对应目录。
-5. 如果加入新的纯数学函数，同时补 `*.test.ts`。
+1. 在 `src/chapters/` 新建 `ch<编号>-xxx.tsx`，导出符合 `Chapter` 接口的对象；`Body` 是一个 React 组件。
+2. 在 `src/chapters/index.ts` 的 `chapters` 数组里注册；上一章的“下一章”由路由层按数组顺序自动生成，不需要手写链接。
+3. 正文用 JSX；控件复用 `src/ui/kit.tsx`，代码块用 `CodeBlock`，测验用 `QuizCard`。
+4. Canvas 与模拟逻辑放进 `useEffect`，cleanup 必须停止 `startLoop`、调用 `stage.destroy()` 并移除监听。
+5. 优先复用 `src/core/`；新的可复用组件放进 `src/ui/`。
+6. 如果加入新的纯数学函数，同时补 `*.test.ts`。
 
 ## 添加一篇文献
 

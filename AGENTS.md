@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本文件面向在本工作区工作的智能体。这里是《2D Game Development: From Zero to Hero》的交互式学习实验室：把原书概念做成可运行的 Vite + TypeScript + Canvas 章节，而不是复述原文。
+本文件面向在本工作区工作的智能体。这里是《2D Game Development: From Zero to Hero》的交互式学习实验室：把原书概念做成可运行的 Vite + React 19 + TypeScript + Canvas 章节，而不是复述原文。
 
 文档里出现的 `study/` 指本工作区。它原先位于原书仓库内，现已移出独立存放；README 快速开始里的 `cd study` 已过时，所有命令都在本目录根下运行。
 
@@ -37,12 +37,12 @@
 ## 代码地图
 
 - `src/core/`：与 DOM 无关的纯逻辑（向量、碰撞、变换、寻路）及 `*.test.ts`。新的可复用数学逻辑放这里，并补 Vitest 测试。
-- `src/ui/`：共享界面组件（`el`、滑块/开关、代码卡片、测验、章节外壳与下一章导航）。
-- `src/chapters/`：每章一个模块，导出 `Chapter` 对象；`index.ts` 的数组决定导航与学习顺序。
-- `src/router.ts`：极小 hash 路由；切换时先调用上一章的清理函数。
+- `src/app/`：React 页面外壳。`App.tsx` 用 React Router 的 `HashRouter` 声明路由；`ChapterPage` 渲染章节页眉、正文与下一章导航。
+- `src/ui/`：共享 React 组件。`kit.tsx` 提供 `Button`、`RangeControl`、`ToggleControl`、`SegmentedControl`、`Readout`；另有 `CodeBlock`、`QuizCard`、`ChapterHead`、`NextLink`。
+- `src/chapters/`：每章一个 `.tsx` 模块，导出 `Chapter` 对象，正文是 `Body: ComponentType`；`index.ts` 的数组决定导航与学习顺序。
 - `src/style.css`：统一设计令牌与版式。字号只用 `--text-*` 四档（正文 14px），颜色只用 `:root` 中的语义变量，规则里不写裸色值；沿用纸张/衬线/暖色高亮的视觉系统。
 
-开始实现前，先读同目录下最接近的一个章节，按它的写法组织 HTML 模板、`data-*` 钩子、`mount` 与清理逻辑。
+开始实现前，先读 `src/chapters/ch01-loop.tsx`（或同目录下最接近的一个章节），按它的写法组织正文 JSX、演示组件、`useEffect` 与清理逻辑。
 
 ## 章节实现规则
 
@@ -50,7 +50,8 @@
 - 指针坐标用 `pointerToStage` 换算，不要把 `clientX/clientY` 直接当画布坐标。
 - 所有运动乘以 `dt`；`startLoop` 已把 `dt` 封顶在 0.1 秒。
 - 每帧先 `clearStage`，再按画家算法从远到近绘制。
-- `mount(root)` 必须返回清理函数：停止 `startLoop`、调用 `stage.destroy()`、移除全局监听。路由切换和重复进入都依赖它。
+- 演示组件在 `useEffect` 中创建 stage 与循环；effect 必须返回 cleanup：停止 `startLoop`、调用 `stage.destroy()`、移除全局监听，并把 `apiRef.current` 置空。StrictMode 会双执行 effect，cleanup 不彻底会出现双循环或残留 canvas。
+- React 负责控件、读数与布局；Canvas 绘制与模拟仍是命令式的，但不要再用 `el()` 或 `data-*` 占位符拼接界面。
 - 纯数学函数放 `src/core/`，保持无 DOM 依赖，并配 `*.test.ts`。
 - 每章填写 `source` 指向原书对应章节；没有明确对应章节时省略，并在 `NOTES.md` 说明理由。
 
@@ -58,11 +59,11 @@
 
 1. 读 `MISSION.md` 与最近一条 `learning-records/`，确定本节要练的能力。完成标准：能用一句话说明它对应 MISSION 的哪条成功标志。
 2. 读 `../2DGD_F0TH/chapters/<对应章节>.md`，找出实验要展示的机制。完成标准：每个公式或结论都有原书或 `RESOURCES.md` 的出处。
-3. 在 `src/chapters/` 新建 `chNN-slug.ts`，导出 `Chapter`；优先复用 `src/ui/` 与 `src/core/`。完成标准：没有内联重复已有实现。
-4. 在 `src/chapters/index.ts` 注册；把上一章的 `renderNextLink(...)` 指向本章（原先指向速查表的最后一章改为指向本章）。完成标准：从首页、侧边栏和上一章都能到达本章。
+3. 在 `src/chapters/` 新建 `chNN-slug.tsx`，导出 `Chapter`（`Body` 为 React 组件）；优先复用 `src/ui/` 与 `src/core/`。完成标准：没有内联重复已有实现。
+4. 在 `src/chapters/index.ts` 注册；上一章与下一章的链接由 `ChapterPage` 按数组顺序自动生成。完成标准：从首页、侧边栏和上一章都能到达本章。
 5. 补测试并验证：`npm test`、`npm run build`。完成标准：两条命令都通过。
 6. 浏览器验收：`npm run dev`，在 ≥1024px 的桌面窗口检查新路由、实验交互、测验、上一章 → 本章 → 速查表链接与 console。完成标准：无 console error，交互产生预期变化。
-7. 记录：在 `NOTES.md` 追加一条带日期的观察；用户掌握关键概念或教学方向变化时，新增一条 `learning-records/000N-<dash-case-name>.md`；按需更新 README 章节表与 `src/chapters/reference.ts` 速查表。完成标准：下一位智能体能从笔记复现验收结论。
+7. 记录：在 `NOTES.md` 追加一条带日期的观察；用户掌握关键概念或教学方向变化时，新增一条 `learning-records/000N-<dash-case-name>.md`；按需更新 README 章节表与 `src/chapters/reference.tsx` 速查表。完成标准：下一位智能体能从笔记复现验收结论。
 
 ## 验证
 
@@ -77,7 +78,7 @@ npm run dev     # 本地开发服务器，默认 http://localhost:5173
 ## 改动边界
 
 - 原书与其他 sibling 项目保持只读。
-- 保持零框架：原生 DOM + Canvas + TypeScript。
-- 新增依赖、引入 UI 框架或更换构建工具前先问用户。
+- 前端框架已由用户确认迁移为 React 19 + React Router；新界面一律用 React/TSX 与 `src/ui/kit.tsx`，不要再新增 `el()` 字符串拼接或其它 UI 框架。
+- 新增其它依赖或更换构建工具前先问用户。
 - 修改 `MISSION.md` 或调整章节学习顺序前先与用户确认。
 - 保留现有许可头与署名。

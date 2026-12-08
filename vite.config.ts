@@ -5,11 +5,13 @@
  * Created On: 2026-12-04
  * Author: 戴曦
  */
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
   // 使用相对路径，方便把构建产物放到任何静态托管或本地文件服务器下
   base: "./",
+  plugins: [react()],
   server: {
     port: 5173,
     strictPort: true,

@@ -5,6 +5,7 @@
  * Created On: 2026-12-04
  * Author: 戴曦
  */
+import type { ComponentType } from "react";
 
 export interface ChapterSource {
   /** 原书章节的相对路径 */
@@ -29,6 +30,6 @@ export interface Chapter {
   /** 首页卡片里的简介 */
   summary: string;
   source?: ChapterSource;
-  /** 挂载章节内容，返回清理函数（停止动画、移除监听） */
-  mount: (root: HTMLElement) => () => void;
+  /** React 正文主体（页眉、下一章导航由路由层统一渲染） */
+  Body: ComponentType;
 }

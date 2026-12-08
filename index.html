@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta
       name="description"
       content="2DGD Study Lab：把《2D Game Development: From Zero to Hero》中的游戏循环、向量、碰撞检测与摄像机变成可交互的 Canvas 实验。"
@@ -18,33 +19,7 @@
       Created On: 2026-12-04
       Author: 戴曦
     -->
-    <div class="app-shell">
-      <aside class="sidebar">
-        <a class="brand" href="#/" aria-label="返回 2DGD Study Lab 首页">
-          <span class="brand-mark" aria-hidden="true">2D</span>
-          <span class="brand-text">
-            <strong>Study Lab</strong>
-            <small>From Zero to Hero</small>
-          </span>
-        </a>
-
-        <nav class="chapter-nav" id="chapter-nav" aria-label="课程章节"></nav>
-
-        <div class="sidebar-foot">
-          <p>
-            基于开源电子书
-            <a href="https://github.com/2DGD-F0TH/2DGD_F0TH" target="_blank" rel="noreferrer">
-              2D Game Development: From Zero to Hero
-            </a>
-            构建。
-          </p>
-          <p class="sidebar-license">学习工作区 · CC BY-NC-SA 4.0</p>
-        </div>
-      </aside>
-
-      <main class="app-main" id="app" tabindex="-1"></main>
-    </div>
-
-    <script type="module" src="/src/main.ts"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
