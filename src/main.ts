@@ -7,6 +7,7 @@
  */
 import "./style.css";
 import { chapters } from "./chapters";
+import { docs } from "./docs/registry";
 import { createRouter, type Route } from "./router";
 import { el } from "./ui/dom";
 
@@ -23,6 +24,7 @@ const navEl: HTMLElement = nav;
 function routeKey(route: Route): string {
   if (route.kind === "home") return "home";
   if (route.kind === "reference") return "reference";
+  if (route.kind === "doc") return `docs/${route.doc.slug}`;
   return `ch/${route.chapter.slug}`;
 }
 
@@ -47,6 +49,22 @@ function buildNav(): void {
         },
         el("span", { class: "nav-num", text: chapter.number }),
         el("span", { class: "nav-label", text: chapter.navTitle }),
+      ),
+    );
+  }
+
+  navEl.append(el("p", { class: "nav-heading", text: "文献" }));
+
+  for (const doc of docs) {
+    navEl.append(
+      el(
+        "a",
+        {
+          class: "nav-item",
+          attrs: { href: `#/docs/${doc.slug}`, "data-route": `docs/${doc.slug}` },
+        },
+        el("span", { class: "nav-num", text: doc.number }),
+        el("span", { class: "nav-label", text: doc.navTitle }),
       ),
     );
   }
@@ -79,6 +97,8 @@ function updateChrome(route: Route): void {
 
   if (route.kind === "chapter") {
     document.title = `${route.chapter.number} ${route.chapter.title} · 2DGD Study Lab`;
+  } else if (route.kind === "doc") {
+    document.title = `${route.doc.number} ${route.doc.title} · 2DGD Study Lab`;
   } else if (route.kind === "reference") {
     document.title = "速查表 · 2DGD Study Lab";
   } else {

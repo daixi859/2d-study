@@ -35,6 +35,15 @@ npm run dev
 - 第 19 章 迷宫生成：`#/ch/maze`
 - 第 20 章 事件总线：`#/ch/events`
 - 第 21 章 性能诊断：`#/ch/profiling`
+- 第 22 章 射线与视线：`#/ch/raycasting`
+- 第 23 章 瓦片地图：`#/ch/tilemap`
+- 第 24 章 变换矩阵：`#/ch/matrices`
+- 第 25 章 行为树：`#/ch/behavior-tree`
+- 第 26 章 受击反馈：`#/ch/hit-feedback`
+- 第 27 章 存档与版本迁移：`#/ch/save-load`
+- 第 28 章 暂停与场景流：`#/ch/scene-flow`
+- 文献：`#/docs/glossary`、`#/docs/difficulty-curves`、`#/docs/perceived-fairness`、
+  `#/docs/game-flow`、`#/docs/accessibility`、`#/docs/testing`、`#/docs/non-optimizations`
 - 速查表：`#/reference`
 
 ## 章节与原文对应
@@ -62,6 +71,28 @@ npm run dev
 | 19 迷宫生成 | 同 seed 对比递归回溯与 Binary Tree、结构统计与 BFS 解路径 | `chapters/006_Advanced_Topics/004_Other_Algorithms.md` |
 | 20 事件总线 | 发布金币/宝箱/敌人事件，开关 HUD、任务与成就订阅者 | `chapters/006_Advanced_Topics/001_Design_Patterns/004_Behavioural.md` |
 | 21 性能诊断 | 调整负载、注入卡顿，对照平均 FPS、P50/P95 与超预算帧 | `chapters/007_Refining/004_Optimization_Profiling/002_Profiling.md` |
+| 22 射线与视线 | 移动玩家躲到墙后，对比半径视野与半径 + 射线的判定 | `chapters/004_GameDev_Basics/002_CollisionDetection/007_SAT_RayCasting.md` |
+| 23 瓦片地图与碰撞 | 瓦片平台移动与编辑，对比重叠瓦片查询与全图扫描 | `chapters/006_Advanced_Topics/006_Developing_Game_Mechanics/002_General_Purpose.md` |
+| 24 变换矩阵与逆变换 | 拖动卡片调整旋转、缩放与剪切，用逆矩阵做鼠标拾取 | `chapters/002_Basics/001_Maths/006_Transformation_Matrices.md` |
+| 25 决策树与行为树 | 守卫在视野/噪音/距离之间切换，对比决策树路径与行为树优先级 | `chapters/006_Advanced_Topics/003_AI.md` |
+| 26 受击反馈 | 尖刺接触的无敌帧、击退惯性衰减与天花板角落修正 | `chapters/006_Advanced_Topics/006_Developing_Game_Mechanics/002_General_Purpose.md` |
+| 27 存档与版本迁移 | 收集核心、记录检查点、保存到 localStorage；载入 v1/v2 示例观察迁移链与校验 | `chapters/006_Advanced_Topics/006_Developing_Game_Mechanics/009_Savefiles.md`（原书该节目前为骨架，JSON 实现为本工作区扩展） |
+| 28 暂停与场景流 | 房间切换、加载闸门、Esc 暂停与场景栈可视化 | `chapters/004_GameDev_Basics/005_Game_Design_Tips/005_Loading_Screens.md` + `.../006_Gameplay_Flow.md` |
+
+## 非交互文献
+
+| 编号 | 主题 | 原书出处 |
+| --- | --- | --- |
+| D1 | 游戏设计术语表 | `chapters/002_Basics/003_Game_Design_Dictionary.md` + `chapters/099_Appendices/095_Glossary.md` |
+| D2 | 难度曲线 | `chapters/007_Refining/001_Balancing/002_Difficulty_Curves.md` |
+| D3 | 感知公平 | `chapters/004_GameDev_Basics/005_Game_Design_Tips/009_Perceived_Fairness.md` |
+| D4 | 加载画面与游戏流程 | `chapters/004_GameDev_Basics/005_Game_Design_Tips/005_Loading_Screens.md` + `.../006_Gameplay_Flow.md` |
+| D5 | 可访问性清单 | `chapters/007_Refining/002_Accessibility.md` |
+| D6 | 测试与 QA | `chapters/007_Refining/003_Testing.md` |
+| D7 | 何时不该优化 | `chapters/007_Refining/004_Optimization_Profiling/005_Non_Optimizations.md` |
+
+文献以 Markdown 存放于 `docs/`，站点通过 `#/docs/<slug>` 渲染；正文只做阅读与检查清单，
+不包含 Canvas 实验。
 
 ## 结构
 
@@ -92,6 +123,13 @@ study/
 │   │   ├── maze.ts          # 第 19 章生成树迷宫、瓦片展开、结构统计与 BFS 解路径（带单元测试）
 │   │   ├── events.ts        # 第 20 章带类型事件总线：on/once/off/emit 与错误隔离（带单元测试）
 │   │   ├── frameStats.ts    # 第 21 章帧时间环形缓冲、P50/P95 与超预算统计（带单元测试）
+│   │   ├── raycast.ts       # 第 22 章射线求交、最近命中与视线遮挡（带单元测试）
+│   │   ├── tilemap.ts       # 第 23 章瓦片坐标换算、范围查询与分轴瓦片碰撞（带单元测试）
+│   │   ├── matrix.ts        # 第 24 章 3×3 仿射矩阵、组合、应用、行列式与逆矩阵（带单元测试）
+│   │   ├── aiTree.ts        # 第 25 章决策树、行为树组合节点、running 与 reset（带单元测试）
+│   │   ├── hitFeedback.ts   # 第 26 章无敌帧计时器、指数阻尼与天花板角落修正（带单元测试）
+│   │   ├── save.ts          # 第 27 章存档序列化、校验与版本迁移链（带单元测试）
+│   │   ├── sceneFlow.ts     # 第 28 章场景栈 push/pop/replace 与加载闸门（带单元测试）
 │   │   ├── stage.ts         # Canvas 尺寸、DPR、ResizeObserver
 │   │   ├── loop.ts          # requestAnimationFrame 主循环
 │   │   ├── input.ts         # 键盘实时输入
@@ -99,8 +137,12 @@ study/
 │   ├── ui/
 │   │   ├── dom.ts           # DOM 构造器、滑块、开关、分段选择器
 │   │   ├── chapter.ts       # 章节页眉、下一章导航
+│   │   ├── article.ts       # Markdown 文献页眉、目录、正文与页尾导航
 │   │   ├── code.ts          # 可复制的代码卡片
 │   │   └── quiz.ts          # 检索练习测验
+│   ├── docs/
+│   │   ├── registry.ts      # 文献清单、顺序与元数据
+│   │   └── types.ts         # DocEntry 接口
 │   └── chapters/
 │       ├── index.ts         # 章节注册表
 │       ├── home.ts          # 首页与实时 Canvas
@@ -125,7 +167,22 @@ study/
 │       ├── ch19-maze.ts     # 生成树迷宫、算法对比与 BFS 解路径
 │       ├── ch20-events.ts   # 发布者/订阅者事件总线与事件日志
 │       ├── ch21-profiling.ts # 帧时间分布、卡顿注入与预算线
+│       ├── ch22-raycasting.ts # 射线求最近命中、命中法线与视线遮挡
+│       ├── ch23-tilemap.ts  # 瓦片地图、候选格查询与平台碰撞
+│       ├── ch24-matrices.ts # 矩阵变换、退化检测与逆矩阵拾取
+│       ├── ch25-behavior-tree.ts # 守卫决策树/行为树、running 抢占与实时轨迹
+│       ├── ch26-hit-feedback.ts # 尖刺受击、无敌帧、击退惯性与角落修正
+│       ├── ch27-save-load.ts # 存档 JSON、v1/v2 迁移示例与坏存档校验
+│       ├── ch28-scene-flow.ts # 房间切换、加载闸门与暂停场景栈
 │       └── reference.ts     # 速查表
+├── docs/                    # 7 篇非交互文献的 Markdown 源文件
+│   ├── glossary.md
+│   ├── difficulty-curves.md
+│   ├── perceived-fairness.md
+│   ├── game-flow.md
+│   ├── accessibility.md
+│   ├── testing.md
+│   └── non-optimizations.md
 ├── MISSION.md               # 学习目标
 ├── RESOURCES.md             # 可信资源与社区
 ├── NOTES.md                 # 教学偏好与观察
@@ -136,7 +193,7 @@ study/
 
 ```bash
 npm run dev      # 开发服务器
-npm test         # Vitest 单元测试（向量、碰撞、分轴响应、变换、A*、竞技场地图、FSM、守卫 AI、四叉树、对象池、跳跃宽容、精灵动画、虚拟分辨率、分层排序、程序化生成、SAT、扫掠 AABB、迷宫生成、事件总线与帧时间统计）
+npm test         # Vitest 单元测试（向量、碰撞、分轴响应、变换、A*、竞技场地图、FSM、守卫 AI、四叉树、对象池、跳跃宽容、精灵动画、虚拟分辨率、分层排序、程序化生成、SAT、扫掠 AABB、迷宫生成、事件总线、帧时间统计、射线检测、瓦片地图、仿射矩阵、决策/行为树、受击反馈、存档迁移与场景栈）
 npm run build    # tsc --noEmit + vite build
 npm run preview  # 预览生产构建
 ```
@@ -148,6 +205,13 @@ npm run preview  # 预览生产构建
 3. 把上一章的 `renderNextLink(...)` 指向新章节，新章节末尾指向速查表。
 4. 优先复用 `src/core/` 与 `src/ui/`；新的可复用组件放进对应目录。
 5. 如果加入新的纯数学函数，同时补 `*.test.ts`。
+
+## 添加一篇文献
+
+1. 在 `docs/` 新建 `<slug>.md`，正文用中文，标注原书小节与可勾选检查表。
+2. 在 `src/docs/registry.ts` 里用 `?raw` 导入并登记 `slug`、编号、标题、阅读时长与出处。
+3. 顺序即阅读顺序，侧边栏、首页与页尾上一篇/下一篇都从注册表生成。
+4. 文献页由 `marked` 渲染为 HTML；不新增交互、不需要 `mount` 与清理函数。
 
 ## 设计约定
 

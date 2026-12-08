@@ -14,8 +14,8 @@ const template = /* html */ `
     <p class="ref-kicker">参考资料 · Reference</p>
     <h1 class="ref-title">Canvas 2D 游戏开发速查表</h1>
     <p class="ref-lead">
-      把二十一章里真正会反复用到的公式、片段与单位约定压缩到一页。适合打印，也适合在做
-      原型时快速扫一眼。代码全部是 TypeScript，可直接复制。
+      把二十八章与七篇文献里真正会反复用到的公式、片段与单位约定压缩到一页。适合打印，
+      也适合在做原型时快速扫一眼。代码全部是 TypeScript，可直接复制。
     </p>
     <div class="ref-actions">
       <button class="btn btn-accent" type="button" data-print>打印 / 存为 PDF</button>
@@ -584,11 +584,331 @@ const template = /* html */ `
     </div>
   </section>
 
+  <section class="ref-section">
+    <h2>22 · 射线与视线</h2>
+    <p>
+      射线写成 <code>origin + direction · t</code>，<code>direction</code> 归一化后 <code>t</code>
+      就是世界单位的距离。矩形沿用 slab：两轴各求进入/离开区间，较晚的进入时间是命中距离，
+      把进入时间推晚的那条轴给出法线。圆用投影加勾股定理求近侧交点。
+      在所有形状里取最小距离即为最近命中；视线检测就是一条长度正好等于两点距离的射线。
+    </p>
+    <div data-code-raycast></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>情形</th><th>结果</th><th>注意</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>起点在形状内</td><td>距离 0，标记 <code>inside</code></td><td>法线无意义，响应前要先分支</td></tr>
+          <tr><td>射线与轴平行</td><td>只检查起点是否在区间内</td><td>不做除法，避免除零</td></tr>
+          <tr><td>形状在射线背后</td><td>不命中</td><td>圆的投影大于零即可提前返回</td></tr>
+          <tr><td>视线检测</td><td><code>clear = 无遮挡</code></td><td>必须用目标距离作 <code>maxDistance</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">半径不等于看得见</p>
+      <p>
+        视野判定 = 距离 ≤ 半径 <strong>且</strong> 视线通畅。前者一次比较，后者要扫过遮挡物；
+        先用半径或包围盒筛掉远处形状再做射线检测，就是宽阶段 / 窄阶段的分工。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>23 · 瓦片地图与瓦片碰撞</h2>
+    <p>
+      瓦片地图是一张行优先的二维编号表，每格只存“用哪一块”而不是颜色。
+      像素坐标除以瓦片尺寸后向下取整得到格子坐标；碰撞时先算出角色 AABB
+      覆盖的闭区间，只查询这些格子。右/下边界要用 <code>ceil(right / tile) − 1</code>，
+      否则贴着格线时会把下一格也算进来。响应仍然是先 x 后 y 的分轴解算。
+    </p>
+    <div data-code-tilemap></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>步骤</th><th>公式 / 做法</th><th>注意</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>像素 → 瓦片</td><td><code>floor((p − origin) / tile)</code></td><td>格线归入正方向那一格</td></tr>
+          <tr><td>覆盖范围</td><td><code>min = floor(left / tile)</code>，<code>max = ceil(right / tile) − 1</code></td><td>右边界恰在格线上时不带下一格</td></tr>
+          <tr><td>查询成本</td><td>角色覆盖的 2–9 格</td><td>与地图总墙数解耦；空格也要读取</td></tr>
+          <tr><td>碰撞响应</td><td>先 x 解算，再 y 解算</td><td>重叠多个瓦片时取最靠外的修正</td></tr>
+          <tr><td>格子移动</td><td>只检查目标格 + 偏移量补间</td><td>斜向移动要额外检查两个相邻格</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">查询范围不是连续碰撞</p>
+      <p>
+        瓦片查询通常只看角色当前 AABB 覆盖的格子，本身不解决高速穿透。
+        单轴位移应小于一块瓦片；更大的位移要改用扫掠 AABB（第 18 章）
+        或把一帧拆成多个子步。地图数据与碰撞查询分开后，地图可以很大，
+        但每次查询仍然只和角色尺寸、瓦片尺寸有关。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>24 · 变换矩阵与逆变换</h2>
+    <p>
+      把二维点写成列向量 <code>[x, y, 1]ᵀ</code>，平移、旋转、缩放与剪切就能统一进一个
+      3×3 仿射矩阵。组合顺序 <code>M = T · R · Sh · S</code> 从右往左作用：
+      先缩放，再剪切、旋转，最后平移。逆矩阵把世界坐标送回局部，
+      鼠标拾取只需要 <code>local = M⁻¹ · world</code>，再做一次局部矩形包含判断。
+      <code>det = 0</code> 时图形被压扁，逆矩阵不存在。
+    </p>
+    <div data-code-matrices></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>变换</th><th>矩阵</th><th>注意</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>平移</td><td><code>[1 0 tx; 0 1 ty; 0 0 1]</code></td><td>放在组合的最左侧</td></tr>
+          <tr><td>缩放</td><td><code>diag(sx, sy, 1)</code></td><td>sx ≠ sy 时是非等比缩放</td></tr>
+          <tr><td>旋转</td><td><code>[cosθ −sinθ 0; sinθ cosθ 0; 0 0 1]</code></td><td>Canvas 的 y 向下，正 θ 看起来是顺时针</td></tr>
+          <tr><td>剪切</td><td><code>[1 kx 0; ky 1 0; 0 0 1]</code></td><td>只保持平行关系，不保持角度</td></tr>
+          <tr><td>逆矩阵</td><td><code>1/det · [d −c cf−de; −b a be−af; 0 0 1]</code></td><td>det = ad − bc；为 0 时不可逆</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">拾取要逆完整变换链</p>
+      <p>
+        如果绘制时叠加了相机或父节点矩阵，鼠标拾取要逆的是“局部 → 屏幕”的完整矩阵链，
+        而不是只逆物体自己的模型矩阵。本章为了看清矩阵本身省略了相机；
+        在真实项目里，先组合 <code>view · model</code>，再把它的逆作用到指针上。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>25 · 决策树与行为树</h2>
+    <p>
+      决策树从根到叶只回答一条问题链，每个问题只有 yes / no 两个出口，叶子给出动作。
+      行为树用组合节点复用分支：<code>selector</code> 选第一个 success / running 的孩子，
+      <code>sequence</code> 要求所有孩子 success；动作返回 <code>running</code> 表示跨帧继续。
+      每帧都从根重新求值，高优先级分支可以抢占低优先级 running 分支并调用它的
+      <code>reset()</code>。
+    </p>
+    <div data-code-ai></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>节点</th><th>返回 success</th><th>遇到 running</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>selector</code></td><td>第一个 success 或 running 的孩子</td><td>立即选中并返回 running</td></tr>
+          <tr><td><code>sequence</code></td><td>所有孩子都 success</td><td>立即返回 running，后续孩子本帧不执行</td></tr>
+          <tr><td><code>condition</code></td><td><code>test</code> 为真</td><td>不存在 running</td></tr>
+          <tr><td><code>action</code></td><td>由动作自己决定</td><td>下一帧继续执行</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">两种结构不是互斥的</p>
+      <p>
+        决策树适合一次性选择或规则稳定的 NPC；行为树适合持续运行、行为会互相打断的 AI。
+        行为树可能在多个分支重复检查同一个条件，先把感知算成一份快照，
+        再让条件读快照，可以避免重复的射线检测。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>26 · 受击反馈</h2>
+    <p>
+      持续接触的伤害必须被无敌帧（I-Frames）切成有间隔的单次结算，否则 30–60fps 的下
+      每帧伤害会在不到一秒内清空生命。击退把输入速度与冲量分开，冲量用
+      <code>v · e^(−k·dt)</code> 衰减，因此结果与帧率无关。角落修正只在上升时生效：
+      角色边缘与天花板边缘的水平差小于 <code>maxNudge</code> 时横向推入缺口，否则按撞头处理。
+    </p>
+    <div data-code-hit></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>机制</th><th>判据</th><th>失败时的退路</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>无敌帧</td><td><code>remaining &gt; 0</code> 时拒绝伤害</td><td>窗口结束后的接触重新结算一次</td></tr>
+          <tr><td>击退惯性</td><td>冲量独立于输入，按指数衰减</td><td>短 hit-stun 结束，输入重新接管</td></tr>
+          <tr><td>角落修正</td><td>仅上升；边缘差 &lt; <code>maxNudge</code></td><td>超出阈值则 bonk：清零竖直速度</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">参数从规则反推</p>
+      <p>
+        无敌时长由“同一段接触应该扣几次”和敌人的攻击间隔决定，而不是随手填一个秒数；
+        <code>maxNudge</code> 应小于角色半宽，避免把明显的正面撞击也推成边缘穿越；
+        阻尼系数由“击退后大约滑多远”反推，并用 1 步与 60 步的测试确认帧率无关。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>27 · 存档序列化与版本迁移</h2>
+    <p>
+      存档是一条数据契约：写出带 <code>version</code> 的对象，读取时先解析、再迁移、
+      最后逐字段校验。迁移链单向执行，每一段只关心相邻两个版本；新增 v4 时只写
+      <code>v3 → v4</code>。解析失败或校验失败都保留当前运行时状态，不要让半份存档进入游戏。
+    </p>
+    <div data-code-save></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>变化</th><th>做法</th><th>风险</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>新增可选字段</td><td>读取时给默认值，不必升版本</td><td>默认值选错会改变老玩家体验</td></tr>
+          <tr><td>字段改名或改变类型</td><td>升版本 + 写迁移函数</td><td>忘记迁移会让旧存档整份失效</td></tr>
+          <tr><td>删除字段</td><td>保留解析路径，迁移时丢弃</td><td>回滚到旧版本后字段不见了</td></tr>
+          <tr><td>重命名存档键</td><td>先读旧键，再写新键</td><td>直接换键等于清空所有玩家进度</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">迁移后仍要校验</p>
+      <p>
+        迁移负责“结构对上”，校验负责“值可信”。<code>hp</code> 越界、<code>coreIds</code>
+        重复、<code>settings</code> 缺字段，都应该在返回存档前被拦下。
+      </p>
+    </div>
+  </section>
+
+  <section class="ref-section">
+    <h2>28 · 暂停与场景流</h2>
+    <p>
+      场景栈的栈顶是当前场景；<code>push</code> 暂停下层，<code>pop</code> 恢复新的栈顶，
+      <code>replace</code> 只换栈顶名字。暂停不是“停止游戏”，而是压上一层不更新下层的 UI。
+      加载闸门满足任意一条就要等玩家按键：目标区域可能不安全，或加载界面上有文字。
+    </p>
+    <div data-code-scene></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>操作</th><th>栈（底 → 顶）</th><th>谁在更新</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>开局</td><td><code>[room-a]</code></td><td>房间 A</td></tr>
+          <tr><td>进门</td><td><code>[room-a, loading]</code></td><td>加载层</td></tr>
+          <tr><td>加载完成</td><td><code>[room-a, room-b]</code></td><td>房间 B</td></tr>
+          <tr><td>暂停</td><td><code>[room-a, room-b, pause]</code></td><td>只有暂停菜单</td></tr>
+          <tr><td>继续</td><td><code>[room-a, room-b]</code></td><td>房间 B 恢复</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <p class="callout-title">同一按键在不同层有不同含义</p>
+      <p>
+        <code>E</code> 在房间里是交互，在加载界面是确认；<code>Esc</code> 在房间是暂停，
+        在暂停菜单是继续。输入先经过栈顶，每一层只声明自己关心的键，避免全局输入表互相覆盖。
+      </p>
+    </div>
+  </section>
+
   <section class="ref-section ref-index">
     <h2>章节索引</h2>
     <div class="ref-links" data-chapter-links></div>
   </section>
 `;
+
+const saveRefCode = `const SAVE_VERSION = 3;
+
+function saveGame(state: GameState): string {
+  return JSON.stringify({
+    version: SAVE_VERSION,
+    player: state.player,
+    checkpoint: state.checkpoint,
+    hp: state.hp,
+    coreIds: state.coreIds,
+    playTime: state.playTime,
+    deaths: state.deaths,
+    settings: state.settings,
+  }, null, 2);
+}
+
+function loadGame(raw: string): GameSaveV3 | null {
+  let data: Record<string, unknown>;
+  try {
+    data = JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return null; // 文本损坏：保留当前状态
+  }
+
+  while ((data.version as number) < SAVE_VERSION) {
+    const migration = MIGRATIONS.find((m) => m.from === data.version);
+    if (!migration) return null;
+    data = migration.migrate(data);
+    data.version = migration.to;
+  }
+
+  return validateSaveV3(data)
+    ? (data as unknown as GameSaveV3)
+    : null;
+}
+
+const MIGRATIONS = [
+  {
+    from: 1,
+    to: 2,
+    label: "cores 数量 → coreIds；补 checkpoint",
+    migrate: (input: Record<string, unknown>) => ({
+      ...input,
+      checkpoint: input.player,
+      coreIds: Array.from(
+        { length: Number(input.cores) },
+        (_, i) => "core-" + (i + 1),
+      ),
+    }),
+  },
+  {
+    from: 2,
+    to: 3,
+    label: "补 deaths 与 settings 默认值",
+    migrate: (input: Record<string, unknown>) => ({
+      ...input,
+      deaths: 0,
+      settings: { reducedMotion: false, assistMode: false },
+    }),
+  },
+];`;
+
+const sceneRefCode = `class SceneStack {
+  private layers = [{ name: "room-a", paused: false }];
+
+  push(name: string): void {
+    this.layers.at(-1)!.paused = true; // 压住下层
+    this.layers.push({ name, paused: false });
+  }
+
+  pop(): string | null {
+    if (this.layers.length <= 1) return null;
+    const removed = this.layers.pop()!;
+    this.layers.at(-1)!.paused = false; // 恢复新的栈顶
+    return removed.name;
+  }
+
+  replace(name: string): void {
+    this.layers.at(-1)!.name = name; // 深度与下层暂停状态都不变
+  }
+}
+
+function decideLoadingGate(areaSafe: boolean, hasText: boolean) {
+  const reasons: string[] = [];
+  if (!areaSafe) reasons.push("目标区域可能不安全");
+  if (hasText) reasons.push("加载界面上有文字");
+  return { prompt: reasons.length > 0, reasons };
+}
+
+// 只更新栈顶；暂停层下面的场景保持原状
+function update(dt: number): void {
+  const top = stack.current;
+  if (top.name === "pause") return;
+  if (top.name === "loading") updateLoading(dt);
+  else updateRoom(dt);
+}`;
 
 export function renderReference(root: HTMLElement): void {
   root.innerHTML = template;
@@ -1235,6 +1555,167 @@ requestAnimationFrame(frame);
 stats.reset(); // 清空当前窗口，容量与预算保持`,
     ),
   );
+
+  const raycastSlot = root.querySelector<HTMLElement>("[data-code-raycast]");
+  raycastSlot?.append(
+    codeBlock(
+      "raycast.ts",
+      `// 射线：origin + dir * t，dir 是单位向量，t 即距离
+const hit = raycastNearest(origin, dir, { rects, circles }, maxDistance);
+
+hit.hit;       // 是否命中
+hit.distance;  // 到命中点的距离；未命中为 Infinity
+hit.point;     // 命中点
+hit.normal;    // 表面法线，指向射线来源；inside 时为零向量
+hit.inside;    // 起点已在形状内部
+hit.kind;      // "rect" | "circle" | null
+hit.index;     // 命中形状在对应数组里的下标
+
+// 视线：长度正好等于两点距离的射线
+const sight = lineOfSight(from, to, { rects, circles });
+sight.clear;   // 中间没有遮挡
+sight.hit;     // 挡住视线的形状；通畅时为 null
+
+// 视野 = 半径 + 视线
+const sees = distance <= visionRadius && sight.clear;`,
+    ),
+  );
+
+  const tilemapSlot = root.querySelector<HTMLElement>("[data-code-tilemap]");
+  tilemapSlot?.append(
+    codeBlock(
+      "tilemap.ts",
+      `const map = createTileMap(rows, {
+  tileWidth: 32,
+  tileHeight: 32,
+});
+
+// 像素 → 瓦片：格线归入正方向那一格
+const tx = Math.floor((x - map.originX) / map.tileWidth);
+const ty = Math.floor((y - map.originY) / map.tileHeight);
+
+// 只查询玩家 AABB 覆盖的格子
+const query = queryTiles(map, playerRect);
+const solids = query.tiles.filter(
+  (tile) => tile.value === TILE_SOLID,
+);
+
+// 分轴解算：先 x 后 y
+const moved = moveRectThroughTiles(map, playerRect, vx * dt, vy * dt);
+player.x = moved.x;
+player.y = moved.y;
+moved.hitX;       // 撞到左右墙
+moved.hitY;       // 撞到地面或天花板
+moved.grounded;   // 向下撞到地面
+moved.checks;     // 两遍查询检查的瓦片槽位
+
+// 格子移动：只检查目标格，再用 offset 补间
+if (!isSolidAt(map, next.x, next.y)) {
+  player.tileX = next.x;
+  player.tileY = next.y;
+}`,
+    ),
+  );
+
+  const matricesSlot = root.querySelector<HTMLElement>("[data-code-matrices]");
+  matricesSlot?.append(
+    codeBlock(
+      "matrix.ts",
+      `// 列向量约定：world = M · local
+const model = composeMatrices(
+  translationMatrix(anchor.x, anchor.y),
+  rotationMatrix(angle),
+  shearMatrix(shearX, 0),
+  scalingMatrix(scaleX, scaleY),
+);
+
+const world = applyMatrix(model, localPoint);
+
+// 世界点 → 局部点：鼠标拾取
+const inverse = invertMatrix(model);
+if (!inverse) {
+  // det = 0：图形被压扁，无法唯一还原
+  return;
+}
+const local = applyMatrix(inverse, pointerWorld);
+const picked = pointInRect(local.x, local.y, localRect);
+
+determinant(model); // 线性部分的面积倍率 ad − bc`,
+    ),
+  );
+
+  const aiSlot = root.querySelector<HTMLElement>("[data-code-ai]");
+  aiSlot?.append(
+    codeBlock(
+      "aiTree.ts",
+      `// 行为树：每帧从根重新求值
+const guard = createBehaviorTree(
+  selector("root", "守卫 AI",
+    sequence("branch-attack", "攻击",
+      condition("canSee", "看见玩家", (s) => s.canSee),
+      condition("inRange", "进入攻击距离", (s) => s.inRange),
+      action("act-attack", "攻击", (s) => attack(s.dt)),
+    ),
+    sequence("branch-chase", "追击",
+      condition("canSee", "看见玩家", (s) => s.canSee),
+      action("act-chase", "追击", (s) => chase(s.dt)),
+    ),
+    sequence("branch-search", "搜索",
+      condition("hasTarget", "有可疑目标", (s) => s.hasTarget),
+      action("act-search", "搜索", (s) => search(s.dt)),
+    ),
+    action("act-patrol", "巡逻", (s) => patrol(s.dt)),
+  ),
+);
+
+// 决策树：一次调用只走一条根到叶路径
+const result = decide(
+  question("canSee", "看见玩家？", (s) => s.canSee,
+    question("inRange", "在攻击范围内？", (s) => s.inRange,
+      leaf("attack", "攻击", "ATTACK"),
+      leaf("chase", "追击", "CHASE"),
+    ),
+    question("hasTarget", "还有可疑目标？", (s) => s.hasTarget,
+      leaf("search", "搜索", "SEARCH"),
+      leaf("patrol", "巡逻", "PATROL"),
+    ),
+  ),
+  senses,
+);`,
+    ),
+  );
+
+  const hitSlot = root.querySelector<HTMLElement>("[data-code-hit]");
+  hitSlot?.append(
+    codeBlock(
+      "hitFeedback.ts",
+      `// 无敌帧：接触伤害按窗口结算，而不是每帧结算
+if (invincibility.tryHit()) {
+  hp = Math.max(0, hp - 5);
+} else {
+  // 无敌窗口内：忽略这次接触
+}
+
+// 击退：输入速度与冲量分开，冲量按帧率无关的指数衰减
+player.x += (moveVx + knockVx) * dt;
+knockVx = dampVelocity(knockVx, 3.2, dt);
+
+// 上升撞到天花板边缘：在 maxNudge 内横向推入缺口
+const corner = correctCeilingCorner(player, block, velocityY, 6);
+if (corner.kind === "bonk") {
+  player.y = corner.y;
+  velocityY = corner.velocityY;
+} else {
+  player.x = corner.x; // nudge-left / nudge-right
+}`,
+    ),
+  );
+
+  const saveSlot = root.querySelector<HTMLElement>("[data-code-save]");
+  saveSlot?.append(codeBlock("save-migrate.ts", saveRefCode));
+
+  const sceneSlot = root.querySelector<HTMLElement>("[data-code-scene]");
+  sceneSlot?.append(codeBlock("scene-stack.ts", sceneRefCode));
 
   const links = root.querySelector<HTMLElement>("[data-chapter-links]");
   if (links) {

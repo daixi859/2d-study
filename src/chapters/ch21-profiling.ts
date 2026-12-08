@@ -1098,7 +1098,15 @@ export const profilingChapter: Chapter = {
     }
 
     const nextSlot = root.querySelector<HTMLElement>("[data-next]");
-    if (nextSlot) nextSlot.append(renderNextLink(null));
+    if (nextSlot) {
+      nextSlot.append(
+        renderNextLink({
+          slug: "raycasting",
+          number: "22",
+          navTitle: "射线与视线",
+        }),
+      );
+    }
 
     updateReadouts(stats.summary());
 

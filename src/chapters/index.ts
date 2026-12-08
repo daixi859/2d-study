@@ -27,6 +27,13 @@ import { continuousCollisionChapter } from "./ch18-continuous-collision";
 import { mazeChapter } from "./ch19-maze";
 import { eventsChapter } from "./ch20-events";
 import { profilingChapter } from "./ch21-profiling";
+import { raycastingChapter } from "./ch22-raycasting";
+import { tilemapChapter } from "./ch23-tilemap";
+import { matricesChapter } from "./ch24-matrices";
+import { behaviorTreeChapter } from "./ch25-behavior-tree";
+import { hitFeedbackChapter } from "./ch26-hit-feedback";
+import { saveLoadChapter } from "./ch27-save-load";
+import { sceneFlowChapter } from "./ch28-scene-flow";
 
 /** 章节顺序即学习路径，导航与首页都从这里生成。 */
 export const chapters: Chapter[] = [
@@ -51,4 +58,11 @@ export const chapters: Chapter[] = [
   mazeChapter,
   eventsChapter,
   profilingChapter,
+  raycastingChapter,
+  tilemapChapter,
+  matricesChapter,
+  behaviorTreeChapter,
+  hitFeedbackChapter,
+  saveLoadChapter,
+  sceneFlowChapter,
 ];

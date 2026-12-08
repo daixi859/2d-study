@@ -17,6 +17,40 @@
 - 新增章节时：先在 `src/chapters/` 建模块，再到 `chapters/index.ts` 注册，最后在上一章末尾更新“下一章”链接。
 - 新增章节不要求移动端断点、触屏控件或手机布局测试；已有移动端样式保留，但不作为验收项。
 
+## 后续主题清单
+
+2026-12-07 整理，2026-12-08 更新。第 01–28 章已覆盖主循环、向量、碰撞检测与响应、摄像机、场景树、A*、最小原型、FSM、宽阶段、对象池、跳跃宽容、精灵动画、虚拟分辨率、分层排序、程序化生成、SAT、连续碰撞、迷宫、事件总线、性能诊断、射线检测与视线遮挡、瓦片地图与瓦片碰撞、变换矩阵与逆变换、决策树与行为树、受击反馈、存档序列化与版本迁移、暂停与场景流。下面保留路线图；第 22–28 章均已完成。另新增 7 篇非交互文献（`docs/`、`#/docs/<slug>`），覆盖术语、难度、公平、流程、可访问性、测试与非优化。其余按“对 MISSION 成功标志的贡献”排序，每一项都能在原书找到对应章节。
+
+| 章 | 主题 | 原书出处 | 为什么排在这里 |
+| --- | --- | --- | --- |
+| 22 | 射线检测与视线遮挡 | `chapters/004_GameDev_Basics/002_CollisionDetection/007_SAT_RayCasting.md`（Ray Casting 小节） | 第 09 章的守卫只按半径判断视野，墙挡不住视线；这是当前原型里最容易被看出的缺口，也是“可靠的碰撞”最后一块 |
+| 23 | 瓦片地图与瓦片碰撞 | `chapters/006_Advanced_Topics/006_Developing_Game_Mechanics/002_General_Purpose.md`（Tilemaps）+ `.../002_CollisionDetection/004_Other_Detection.md`（tile 坐标换算、Tile + Offset） | 第 08 章把每个阻挡格当成一个 80×80 的 AABB；换成瓦片查询后，地图数据与碰撞查询才真正可扩展 |
+| 24 | 变换矩阵与逆变换 | `chapters/002_Basics/001_Maths/006_Transformation_Matrices.md` | 第 06 章手写了平移 + 旋转的组合；矩阵把缩放、切变、旋转统一成一个 3×3，并用逆矩阵做鼠标拾取 |
+| 25 | 决策树与行为树 | `chapters/006_Advanced_Topics/003_AI.md`（Decision Trees / Behaviour Trees） | 第 09 章的 FSM 在状态变多后转移会爆炸；行为树用优先级与组合节点管理分支 |
+| 26 | 受击反馈：I-Frames、惯性与角落修正 | `chapters/006_Advanced_Topics/006_Developing_Game_Mechanics/002_General_Purpose.md` | 衔接第 12 章的平台跳跃手感：无敌帧决定公平，惯性与角落修正决定操作是否顺手 |
+| 27 | 存档序列化与版本迁移（已完成） | `chapters/006_Advanced_Topics/006_Developing_Game_Mechanics/009_Savefiles.md` | 原型要“退出再进来”，就需要序列化、反序列化和版本号迁移 |
+| 28 | 暂停、加载闸门与场景流（已完成） | `chapters/004_GameDev_Basics/005_Game_Design_Tips/005_Loading_Screens.md` + `.../006_Gameplay_Flow.md` | 场景切换与暂停是“可玩原型”的边界；加载闸门的两条判定直接来自原书 |
+
+说明：
+
+- 复杂度估算（`002_ComputerScienceFundamentals/007_Estimating_Complexity.md`）已在第 23 章的瓦片查询规模对比中处理；概率/奖励池（`002_Basics/001_Maths/007_Probability.md`）暂不单独成章，留待后续的难度曲线话题。
+- 3D、着色器、音乐音效、发行运营不在 MISSION 范围内，不排入。
+- 本清单只决定先后，不改变已完成章节的顺序；新增任何一章前仍先与用户确认主题。
+
+从第 22 章“射线检测”开始实现。
+
+2026-12-07：第 22 章“射线检测与视线遮挡”（`#/ch/raycasting`）已完成，路线图的下一项是第 23 章“瓦片地图与瓦片碰撞”。
+
+2026-12-07：第 23 章“瓦片地图与瓦片碰撞”（`#/ch/tilemap`）已完成，路线图的下一项是第 24 章“变换矩阵与逆变换”。
+
+2026-12-07：第 24 章“变换矩阵与逆变换”（`#/ch/matrices`）已完成，路线图的下一项是第 25 章“决策树与行为树”。
+
+2026-12-07：第 25 章“决策树与行为树”（`#/ch/behavior-tree`）已完成，路线图的下一项是第 26 章“受击反馈：I-Frames、惯性与角落修正”。
+
+2026-12-07：第 26 章“受击反馈：I-Frames、惯性与角落修正”（`#/ch/hit-feedback`）已完成，路线图的下一项是第 27 章“存档序列化与版本迁移”。
+
+2026-12-08：第 27 章“存档序列化与版本迁移”（`#/ch/save-load`）与第 28 章“暂停、菜单与场景流”（`#/ch/scene-flow`）已完成。用户同时确认了新的教学形态：非交互主题做成易读的中文 Markdown 文献，规模定为“2 章 + 7 篇”。文献位于 `docs/`，站点新增 `#/docs/<slug>` 路由，由 `marked` 渲染。路线图到此收束，不再排新的交互章节。
+
 ## 观察记录
 
 - 2026-12-04：建立工作区。用户明确要求 Vite + TS + Canvas，并指出要能通过路由切换第一、二章。
@@ -78,3 +112,40 @@
 - 2026-12-07 桌面导航验收（1024×900）：首页 21 张章节卡与“章节 21”统计；17→18→19→20→21→速查表链接全部正确；速查表含“18 · 连续碰撞（扫掠 AABB）”“19 · 迷宫生成与求解”“20 · 事件总线”“21 · 性能诊断”；侧边栏 23 个链接，章节导航独立滚动（视口 616px、内容 1057px）。首页、四章与速查表巡检均无 `console.error` 或未捕获异常，`scrollWidth=clientWidth=1009`。
 - 2026-12-07 验收后修正：`swept.test.ts` 的默认演示 y 从 195 改为 200，接触点期望改为 `(420,205)`，与章节 `DEFAULT_START_Y` 和浏览器读数一致；补了角落同时接触的法线测试（`swept.test.ts` 12 个测试）。第 18 章代码卡补上“起点在障碍后方并继续远离”的提前返回。第 21 章代码卡的 `FrameStatsBuffer` 构造签名改为实际的 `{ capacity, budgetMs }` 对象参数，并补 `reset()`。第 19 章把“一堵墙 = braid maze”改为“打通大部分死胡同才是 braid；一堵墙只是加一个环”，并修正 Kruskal/Eller/Recursive Division 的一句话区别。第 20 章在提示与 `publish` 注释中说明：画布上的收件人路径是可视化层预演的，真实投递只由 `bus.emit` 的订阅表决定。第 21 章把“制造 4 个约 45ms 长帧”改为“4 帧各额外忙等 45ms，实际帧长还要叠加正常工作量”。
 - 2026-12-07 仍待观察的低风险项：第 18、20 章的“重置/清空”不是全参数复位；第 20 章实验没有实际调用 `once`（正文已说明其适用场景）；第 21 章 DOM 读数按 100ms 节流，可能与画布当帧统计短暂相差一两个样本（这是有意减少 DOM 写入，不是算法错误）。
+- 2026-12-07：新增第 22 章“射线检测与视线遮挡”（`#/ch/raycasting`）。这一章补的是第 09 章留下的真实缺口：`src/core/guard.ts` 的 `canSeePlayer` 只比较距离，墙对守卫不存在。通用 `src/core/raycast.ts` 提供 `rayAABB`（slab 进入/离开时间 + 法线）、`rayCircle`（投影 + 勾股定理）、`raycastNearest`（跨矩形与圆取最近命中，带 `kind`/`index`）与 `lineOfSight`（长度等于两点距离的射线）；`raycast.test.ts` 配 19 个单测，覆盖正面/背面/平行/擦边/背后/`maxDistance` 截断/起点在内部/斜向法线，以及“目标在墙前不算遮挡”这类视线边界。总计 20 个测试文件 / 154 个测试。页眉原书链接 `007_SAT_RayCasting.md`，与第 17 章同章不同节。
+- 第 22 章桌面验收（1024px 宽、1280×900 两档）：出生点 `(250,175)` 与守卫 `(430,175)` 隔着中间竖墙的缺口，读数 `仅半径 看见 / 半径 + 射线 看见 / 最近遮挡 — / 被挡射线 0-3 of 7`；按住 `W` 走进上方墙体阴影后变为 `看见 / 被挡 / 76 px / 4-6 of 7`，按住 `S` 走下方为 `78 px / 5 of 7`。画布上主射线由绿色虚线变为红色实线并停在墙面接触点，红色小箭头指示该表面法线。`npm run build` 通过（58 modules，JS 450.85 kB，gzip 159.28 kB）。
+- 第 22 章第一版把主射线的 `maxDistance` 设成视野半径而不是到玩家的距离，导致玩家身后的墙被当成遮挡（出生点就读到 `SIGHT: BLOCKED`）——正是这一章测验要考的错误。改为按玩家距离截断后一致。画布上的视野也从固定扇形改成“可见多边形”：沿视锥扫 96 条射线，把命中点连起来，墙会把三角形切出锯齿边缘，直观对应原书 ray casting 的可见范围画法。
+- 第 22 章验收注意：`page.goto()` 到相同的带 hash URL 不会重新加载文档，会保留上一轮的移动状态；复验时用带查询参数的 URL 强制重载。另外 Vite 的文件监视器多次被编辑工具留下的 `.chNN-*.tmpdir` 临时目录触发 `EBUSY` 崩溃，重启 `npm run dev` 即恢复；这不是章节代码的问题。
+- 第 22 章收尾修正三处：第二个读数原先只反映射线结果，关掉“视线遮挡”后读数不变；已改为显示 `effectiveSees`，关掉即退回“仅半径”的旧判定。守卫标签原先压在墙体上看不清，已移到守卫下方并加底色。右上角状态标签在关闭视线时显示 `SIGHT: IGNORED`，避免与守卫的 `SEES` 自相矛盾。测验正确答案放在 A 位，与第 21 章的 C 位错开。
+- 2026-12-07：新增第 23 章“瓦片地图与瓦片碰撞”（`#/ch/tilemap`）。22×12 的瓦片平台，玩家用 A/D 与 W/空格移动跳跃；默认“瓦片查询”只高亮并检查玩家 AABB 扫过的格子，可切到“全图扫描”遍历 35 个阻挡格；可开启“点击编辑瓦片”增删实体格；右上金色菱形是终点。通用 `src/core/tilemap.ts` 提供 `createTileMap`、`worldToTile`/`tileToWorld`、`tileBoundsForRect`、`queryTiles`、`solidTilesInRect`、`collectSolidTileRects`、`countSolidTiles`、`moveRectAcrossSolids` 与 `moveRectThroughTiles`；`tilemap.test.ts` 配 18 个单测，覆盖格线与右/下边界、越界裁剪、多格笛卡尔积、分轴推出、多矩形取最外修正、扫掠范围查询与候选并集。总计 21 个测试文件 / 172 个测试。页眉原书链接 `002_General_Purpose.md` 的 Tilemaps 小节；正文补充 `004_Other_Detection.md` 的像素→瓦片换算与 Tile + Offset。
+- 第 23 章桌面验收（1280×900 与 1024×900）：出生后读数 `(1,10) / 4 次 / 35 / —`；按住 `D` 从 `(1,10)` 到 `(6,10)`，瓦片查询读数在 4–6 次之间。切到“全图扫描”后静止读到 `35 次`，移动中读到 `70 次`；切回瓦片查询恢复 `4 次`。在无遮挡的 col 2 按空格，跳跃中读到 `(2,8)`，落地回到 `(2,10)`；在平台 A 下方（col 5）起跳只上移约 4px 就被平台底面挡住，读数保持 `(5,10)`，说明查询也覆盖了头顶。开启编辑后点击空瓦片 `(2,5)`，`地图阻挡` 从 35 变 36，再点一次恢复 35。
+- 第 23 章平台可达性：脚本按住 `D` 并连续三次“空格 + D”，依次落在 A/B/C 平台，读数 `(6,8)`、`(9,6)`、`(13,4)`，右上标签变为 `REACHED`。平台 C 已从 col 13–15 左移到 col 12–14，终点格改为 `(13,5)`，让最后一跳的落点更宽容。
+- 第 23 章测验错误项 C 只给线索（检查次数跟“墙的数量”还是“角色压到几格”走），B 项答对后显示完整解释；正确答案放在 B 位，与第 22 章的 A 位错开。22→23 链接文字为“下一章 · 23 瓦片地图与碰撞 →”，首页 23 张章节卡与“章节 23”统计、速查表“23 · 瓦片地图与瓦片碰撞”与 `tilemap.ts` 代码卡、章节索引 23 项均正常，`window.__routeErrors` 为空。
+- 第 23 章布局：1024px 下舞台 701×394，`scrollWidth=clientWidth=1009`，四列读数各 175px、值区 143px；控件在 1024px 仍为一行。1280×900 下舞台 883×497。`npm test` 为 21 个测试文件 / 172 个测试全部通过；`npm run build` 通过（60 modules，JS 477.98 kB，gzip 169.04 kB）。
+- 第 23 章验收注意：仍在 IAB 中遇到 `document.hasFocus()=false`；但页面可见时 rAF 正常推进，用 `window.dispatchEvent(new KeyboardEvent(...))` 驱动移动与跳跃即可，不需要覆盖 rAF。跨 JS 调用偶尔观察到查询模式回到默认“瓦片查询”，同一调用内点击、等待、移动、复读均保持正确，最终以同一调用内的结果为准。
+- 2026-12-07：新增第 24 章“变换矩阵与逆变换”（`#/ch/matrices`）。通用 `src/core/matrix.ts` 提供 `translationMatrix`、`rotationMatrix`、`scalingMatrix`、`shearMatrix`、`multiplyMatrices`、`composeMatrices`、`applyMatrix`、`determinant` 与 `invertMatrix`；采用列向量约定与行优先 3×3 布局，Canvas y 向下、正角度顺时针。`matrix.test.ts` 配 14 个单测，覆盖单位/平移/旋转/缩放/剪切、TRS 顺序、交换顺序、行列式、逆矩阵往返、复合变换还原与奇异矩阵。总计 22 个测试文件 / 186 个测试。页眉原书链接 `006_Transformation_Matrices.md`；3×3 齐次坐标与逆矩阵在正文和 `RESOURCES.md` 中补了 Wikipedia 来源。
+- 第 24 章实验：200×120 的卡片绕自身原点变换，矩阵固定为 `T · R · Sh · S`；拖动卡片改平移，滑块调旋转/缩放 X/Y/剪切 X；右侧显示 3×3 矩阵、行列式与局部空间。鼠标拾取用 `M⁻¹` 把世界指针送回局部，再对局部矩形做 `pointInRect`。默认读数 `1.02 ×1.02`；指针在卡片中心时世界 `(254.9, 205.0)`、局部 `(-0.1, -0.1)`、`HIT`；拖到 `(326.5, 229.5)` 后局部仍约 `(0, 0)`。旋转 45° 后矩阵 `[0.85 −0.46 255; 0.85 0.75 205; 0 0 1]`。缩放 X 拉到 0 时行列式 `0.00`、读数为 `0.00 不可逆`、局部读数 `—`；指针移到空白处读到世界 `(99.6, 100.0)`、局部 `(-66.5, -174.0)`、`MISS`。测验先点 A 只出现线索，C 项答对后四个选项全部禁用。
+- 第 24 章修正两处：剪切滑块 step 为 0.02，默认值 0.25 不在步进网格上，DOM 会把滑块吸附到 0.26 而输出仍写 0.25；默认值已改为 0.24。局部空间在“无逆矩阵”时原先把提示直接压在矩形网格上，已加半透明遮罩；未移动指针时的提示移到面板底部，避免与局部矩形重叠。
+- 第 24 章验收注意：本轮 IAB 中 Playwright 与 CUA 对按钮的 click 多次 3s 超时，但 `locator.evaluate(el => el.click())` 能触发同一监听器；滑块 `fill`、画布 `cua.move`/`cua.drag` 正常。期间页面曾从 `?v=7#/ch/matrices` 意外跳到 `?v=3#/ch/raycasting`，之后每个批次先读 `tabs.list()` 并核对 URL 再操作。真实用户点击不受影响，但下一位智能体复验按钮时可直接用 DOM click 作为兜底。
+- 第 24 章布局与构建：1024px 下舞台 701×394，`scrollWidth=clientWidth=1009`，四列读数各 175px、值区 143px，控件排成两行（旋转/缩放 X/缩放 Y 一行，剪切 X + 重置一行）；1280×900 下舞台 883×497，读数各 220px、值区 188px，`scrollWidth=clientWidth=1265`。首页 24 张章节卡与“章节 24”统计、侧边栏 24、速查表“24 · 变换矩阵与逆变换”与 `matrix.ts` 代码卡、章节索引 24 项、23→24 与 24→速查表链接均正常；路由切换与交互期间无 `error`/`unhandledrejection`，无 Vite 错误遮罩。`npm test` 为 22 个测试文件 / 186 个测试全部通过；`npm run build` 通过（62 modules，JS 504.36 kB，gzip 178.30 kB），Vite 给出单块 >500 kB 的体积警告。
+- 2026-12-07：新增第 25 章“决策树与行为树”（`#/ch/behavior-tree`）。通用 `src/core/aiTree.ts` 提供 `condition`、`action`、`sequence`、`selector`、`createBehaviorTree`，以及决策树的 `question`、`leaf`、`decide`。selector 每帧从第一个孩子重新求值，第一个 success/running 胜出；running 孩子保留内部进度，被更高优先级分支换下时调用 `reset`；sequence 遇到 failure/running 立即返回。`aiTree.test.ts` 配 14 个单测，覆盖条件、顺序/选择、running 保持、抢占 reset、失败回退、全失败清理、整树 reset、决策树四条路径与检查次数。总计 23 个测试文件 / 200 个测试。
+- 第 25 章实验：440×320 的竞技场里有三堵墙、四个巡逻点、玩家（WASD/方向键）与守卫；守卫用 A* 绕墙，`lineOfSight` 判断墙后视野，Space/按钮发出噪音。行为树四条分支按优先级排列：攻击（canSee + inRange）、追击（canSee）、搜索（hasTarget）、巡逻；决策树同一组感知按 `canSee → inRange / hasTarget` 提问。右栏画出当前 tick 的真实分支状态（✓/✗/…/·）或根到叶路径，读数显示动作、感知、条件求值与分支 reset 次数。
+- 第 25 章验收：初始视觉 `CHASE / 看见 135px / 3 次 / 1 次 reset`，分支 1 FAIL、分支 2 RUN；重置后立刻 `PATROL / 3 次 / 0 reset`；点击噪音后 `SEARCH / 3 次 / 1 reset`；玩家向右靠近后依次读到 `CHASE / 98px / 3 次 / 2 reset` 与 `ATTACK / 17px / 2 次 / 3 reset`。切到决策树后同一搜索状态读到 `SEARCH / 2 次 / 不适用`，树路径为 `看见玩家？NO → 还有可疑目标？YES → 搜索`；切回行为树恢复 3 次检查。测验 A 只给线索，B 答对后四个选项全部禁用。
+- 第 25 章两个体验修正：重置/切模式后用 `stepAi(0)` 先跑一帧，使面板与 readout 立刻显示 `PATROL`，同时让巡逻成为 selector 里真实的 running 孩子；否则用户重置后立刻按噪音，可能首帧直接选搜索，抢占计数显示 0。噪音搜索从 3.8s 延长到 6s、搜索速度改为 74，守卫能真正穿过竞技场调查声音；噪音波纹存在时暂不画“目标位置”标记，避免和 `NOISE` 标签重叠。
+- 第 25 章布局与构建：1024px 下舞台 716×403，`scrollWidth=clientWidth=1024`，四列读数各 178px、值区 146px；1280px 下舞台 898×505，读数各 224px、值区 192px，均无横向溢出。首页 25 张章节卡与“章节 25”统计、侧边栏 27 个链接、24→25、25→速查表、速查表“25 · 决策树与行为树”与 `aiTree.ts` 代码卡、章节索引 25 项均正常；交互巡检 `window.__qaErrors` 为空、无 Vite 错误遮罩。`npm test` 23 个测试文件 / 200 个测试全部通过；`npm run build` 通过（64 modules，JS 541.63 kB，gzip 190.33 kB），Vite 仍提示单块 >500 kB。
+- 第 25 章验收注意：IAB 仍在多数 `waitForTimeout` 期间暂停 rAF，截图或连续读取会偶尔推进几帧；因此“巡逻 → 搜索 → 追击 → 攻击”的完整链是用页面内键盘事件分次推进并用 readout 复核的，算法正确性以 `aiTree.test.ts` 为准。Playwright 的按钮 `click()` 仍会超时，使用 `locator.evaluate(el => el.click())`；页面内脚本不能写 TypeScript 的 `as`。
+- 2026-12-07：新增第 26 章“受击反馈：无敌帧、击退惯性与角落修正”（`#/ch/hit-feedback`）。通用 `src/core/hitFeedback.ts` 提供 `approach`、`dampVelocity`、`InvincibilityTimer` 与 `correctCeilingCorner`。`dampVelocity` 用 `v · e^(−k·dt)`，单测比较 1 步与 60 步确认帧率无关；`correctCeilingCorner` 只在上升且 AABB 重叠时生效，浅擦按 `maxNudge` 横向推出并保留竖直速度，重叠太深则 bonk 并清零。`hitFeedback.test.ts` 配 17 个单测，覆盖计时器窗口/阻挡计数/时长夹取、阻尼符号与参数、左右 nudge、深重叠 bonk、下降与零阈值。总计 24 个测试文件 / 217 个测试。
+- 第 26 章实验：720×405 世界，玩家可在平台间移动跳跃，中段尖刺造成持续接触伤害；三个开关分别为无敌帧、角落修正、击退，无敌时长 100–2000ms，另有“演示擦角”和“重置”。默认读数 `生命 100/100`、`无敌帧 READY`、`击退速度 —`、`最近事件 —`；无敌帧开启但未触发时显示 `READY` 而不是 `0ms`。
+- 第 26 章行为验收（移除临时单步钩子前，按 1/60s 确定性推进）：角落修正开启时演示擦角读到 `NUDGE →`、生命 100；关闭时读到 `BONK`。无敌帧开 + 击退关：首次接触 `HP 95 / 733ms / I-FRAME`，55 帧后第二次窗口结算 `HP 90 / 717ms`。两者都关：`HP 45 → 20 → 0 / DOWN`，约每 5 帧扣一次；DOWN 后自动回到起点并恢复 100。击退开：`HP 95 / 733ms / 176 px/s / HIT`，10 帧后衰减到 `103 px/s`。闪烁、伤害数字、击退箭头、NUDGE 像素数与 BONK 叉号均出现在画布上。临时 `?qa=1` 单步钩子已从产品代码移除，算法正确性以 `hitFeedback.test.ts` 为准。
+- 第 26 章布局与构建：1024px 下舞台 701×394、`scrollWidth=clientWidth=1009`，三个开关与滑块、两个按钮在同一控制区内无横向溢出；1280px 下舞台 883×497、`scrollWidth=clientWidth=1265`。首页 26 张章节卡与“章节 26”统计、标题“二十六章”、侧边栏 26、25→26、26→速查表、速查表“26 · 受击反馈”与 `hitFeedback.ts` 代码卡、章节索引 26 项均正常。测验 A 只给线索，C 答对后四个选项全部禁用；开关联动验证了关闭无敌帧会禁用时长滑块。1024px 滚动到底 `bottomGap=0`，章节末尾“速查表：把公式带走”完整可见；路由切换与交互期间 `window.__qaErrors` 为空、无 Vite 错误遮罩。`npm test` 24 个测试文件 / 217 个测试全部通过；`npm run build` 通过（66 modules，JS 563.73 kB，gzip 198.13 kB），Vite 仍提示单块 >500 kB。
+- 2026-12-08：用户明确要求“非交互主题页可以做成易读的 md 文章，还有要使用中文”。据此新增文献轨道：`docs/*.md` 为源文件，`src/docs/registry.ts` 登记顺序与出处，`src/ui/article.ts` 用 `marked` 渲染为 HTML，路由为 `#/docs/<slug>`。侧边栏新增“文献”分组，首页新增文献卡片，页尾有上一篇/下一篇。7 篇分别是术语表、难度曲线、感知公平、加载与游戏流程、可访问性、测试与 QA、何时不该优化。
+- 2026-12-08：内网 npm 镜像能列出 `marked@16.0.0`，但对应 tarball 返回 404；`marked@15.0.12` 可正常安装，已写入 `dependencies`。这是本轮唯一新增的运行时依赖，用户已在对话中授权用 npm 渲染器。
+- 2026-12-08：原书 `009_Savefiles.md` 目前只有 `Serialization` / `Deserialization` / `Tips and tricks` / `Add a version to your savefiles` 四个占位小节，唯一可引用的设计意图是“加版本号是迁移的第一步”。第 27 章的 JSON 格式、迁移链与字段校验是本工作区实现，章节正文与 README 均已注明，不冒充原书内容。
+- 2026-12-08：第 28 章的两条加载判定（区域不安全、界面有文字）直接来自 `005_Loading_Screens.md`；暂停菜单原书没有直接讨论，章节正文明确标为“为了展示栈式切换补上的延伸”。
+- 2026-12-08：第 27 章新增 `src/core/save.ts`（16 个单测）与第 28 章 `src/core/sceneFlow.ts`（13 个单测）。全量 `npm test` 为 26 个测试文件 / 246 个测试通过；`npm run build` 通过（80 modules，JS 701.58 kB，gzip 249.63 kB），Vite 仍提示单块 >500 kB。主包增量主要来自 `marked` 与 7 篇文献文本，后续若在意首屏体积可把文献路由改为动态 `import()`。
+- 2026-12-08 浏览器验收完成：`#/docs/*` 七篇的标题、目录、表格、上一篇/下一篇与末篇→速查表正常，1024/1280 均无页面横向溢出（`scrollWidth=clientWidth=1009/1265`）；文章正文在 1024 下 447px、1280 下 629px，`table-wrap` 在 1024 下内部横向滚动（表格 `min-width:560px`，属设计而非页面溢出）。第 27 章保存→刷新恢复 `RESTORED v3`、v1 两段迁移、v2 一段迁移、坏 JSON 保留运行时状态均通过；第 28 章两种闸门（不安全或有文字→`PRESS KEY`；安全且无文字→`AUTO`）都通过，AUTO 进度满后自动 `ENTER B`，Esc 暂停/恢复与栈面板 `ACTIVE`/`PAUSED` 正常。1024 下第 27 章文本框 701px、第 28 章读数无截断，均无横向溢出。
+- 2026-12-08 验收方式：IAB 后台标签页会暂停 rAF，改用 CDP `Page.addScriptToEvaluateOnNewDocument` 在页面加载前注入 `window.__qa`（手动帧队列、`step(frames)`、`key(type, key)`），逐帧驱动移动与加载；产品代码不含测试钩子，算法正确性仍以单测为准。
+- 2026-12-08 收尾修正：第 28 章提示原写“把两个开关都打开会自动进入房间 B”，与 `decideLoadingGate` 的 `!areaSafe || hasText` 矛盾（有文字时仍须按键）；已改为“只打开目标区域安全、保持加载界面无文字”。同时把“最近事件”读数在 1024 四列网格里落单的问题用 `.readout-wide` 跨整行解决。`npm test` 26 个文件 / 246 个测试通过；`npm run build` 80 modules / JS 707.85 kB / gzip 251.80 kB，Vite 仍提示单块 >500 kB。
+- 2026-12-07：用户报告内容区底部被遮挡、无法滚到最底。按用户要求只改 CSS，没有继续排查宿主窗口：把 `.app-main` 底部 padding 增至 160px，未改滚动逻辑或章节布局。复测 1024/1280 两档均可滚到 `bottomGap=0`，用户确认已解决。
+- 第 26 章验收注意：IAB 在多数 `waitForTimeout` 期间仍暂停 rAF，点击“演示擦角”后 readout 不会自行推进；因此视觉与 DOM 行为在当前轮复验，动力学行为使用移除前的确定性单步结果。Playwright 的 quiz 与 next-link 按钮 `click()` 仍会超时，使用页面内 `click()` 或 `locator.evaluate(el => el.click())`；`playwright.evaluate` 只接受表达式字符串，带分号的语句会报 `Unexpected token ';'`。
+- 2026-12-08 字号调整：用户要求“把 hero-lead 等字号设置为标准字号，大字号只适用于标题”。已将 `.hero-lead`、`.chapter-subtitle`、`.lesson-section .lead`、`.section-lead`、`.ref-lead` 五处导语/副标题从 `--text-lg`（21px）改为 `--text-base`（14px）；标题继续使用 `--text-lg` / `--text-display`（h2、导航标题、题干）。品牌标识、键帽、统计数字与实验读数仍保留 21px，作为功能性强调而非正文层级。1024×900 实测首页、章节、文献、速查表分别为 14px / 21px / 34.8px 三档，`scrollWidth=clientWidth=1009`，无横向溢出；`npm run build` 通过（80 modules，JS 707.85 kB，gzip 251.80 kB）。注意 `--text-lg` 是相对 `--root-font-size` 的，`--root-font-size` 为 87.5%，所以 1.5rem 显示为 21px 而非 24px。

@@ -378,7 +378,8 @@ canvas {
    --------------------------------------------------------------- */
 .app-main {
   min-width: 0; /* 允许网格项收缩，避免宽表格 / Canvas 把整页撑开 */
-  padding: clamp(30px, 4.4vw, 58px) clamp(20px, 5vw, 76px) 104px;
+  /* 底部多留一段：应用内浏览器/浮动工具栏可能盖住视口下沿 */
+  padding: clamp(30px, 4.4vw, 58px) clamp(20px, 5vw, 76px) 160px;
   outline: none;
 }
 
@@ -422,7 +423,7 @@ canvas {
   max-width: 64ch;
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   line-height: var(--leading-prose);
 }
 
@@ -493,7 +494,7 @@ canvas {
 .lesson-section .lead {
   max-width: 68ch;
   color: var(--ink);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   line-height: var(--leading-prose);
 }
 
@@ -731,6 +732,10 @@ canvas {
   gap: 1px;
   border-top: 1px solid var(--demo-rule);
   background: var(--demo-grid);
+}
+
+.readout-wide {
+  grid-column: 1 / -1;
 }
 
 .demo-hint {
@@ -1293,7 +1298,7 @@ canvas {
   max-width: 47ch;
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   line-height: var(--leading-prose);
 }
 
@@ -1403,7 +1408,7 @@ canvas {
   max-width: 68ch;
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   line-height: var(--leading-prose);
 }
 
@@ -1554,7 +1559,7 @@ canvas {
   max-width: 66ch;
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   line-height: var(--leading-prose);
 }
 
@@ -1882,5 +1887,330 @@ canvas {
 
   .ref-section {
     break-inside: avoid;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Articles (non-interactive documents)
+   --------------------------------------------------------------- */
+.article-head {
+  max-width: 900px;
+}
+
+.article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.05em;
+}
+
+.article-meta-sep {
+  color: var(--rule-strong);
+}
+
+.article-content {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  align-items: start;
+  gap: 48px;
+}
+
+.article-toc {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--paper-note);
+}
+
+.article-toc-title {
+  margin: 0 0 4px;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.article-toc-link {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.article-toc-link:hover {
+  color: var(--accent);
+}
+
+.article-toc-link.is-sub {
+  padding-left: 12px;
+  color: var(--ink-faint);
+}
+
+.article-body {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--ink-soft);
+  font-size: var(--text-base);
+  line-height: var(--leading-prose);
+}
+
+/* Markdown 的首个 H1 与页眉标题重复，正文里不再显示。 */
+.article-body > h1 {
+  display: none;
+}
+
+.article-body h2 {
+  margin: 46px 0 14px;
+  padding-top: 22px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: var(--leading-tight);
+  scroll-margin-top: 24px;
+}
+
+.article-body h3 {
+  margin: 30px 0 10px;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: var(--leading-snug);
+  scroll-margin-top: 24px;
+}
+
+.article-body p {
+  margin: 0 0 16px;
+}
+
+.article-body a {
+  color: var(--blue);
+  text-decoration-color: var(--blue-underline);
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.article-body strong {
+  color: var(--ink);
+}
+
+.article-body ul,
+.article-body ol {
+  margin: 0 0 18px;
+  padding-left: 24px;
+}
+
+.article-body li {
+  margin-bottom: 7px;
+}
+
+.article-body li::marker {
+  color: var(--accent);
+}
+
+.article-body blockquote {
+  margin: 22px 0;
+  padding: 14px 20px;
+  border-left: 3px solid var(--rule-strong);
+  background: var(--ink-tint-2);
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.article-body blockquote p {
+  margin: 0;
+}
+
+.article-body code {
+  padding: 0.1em 0.34em;
+  border-radius: 3px;
+  background: var(--ink-tint-4);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  word-break: break-word;
+}
+
+.article-body pre {
+  margin: 22px 0;
+  padding: 18px;
+  overflow: auto;
+  border: 1px solid var(--demo-code-border);
+  border-radius: 7px;
+  background: var(--demo-code-bg);
+  color: var(--demo-ink-strong);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  tab-size: 2;
+}
+
+.article-body pre code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+.article-body .table-wrap {
+  margin: 22px 0;
+}
+
+.article-body .data-table {
+  min-width: 560px;
+}
+
+.article-body hr {
+  margin: 40px 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.doc-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 56px;
+}
+
+/* ---------------------------------------------------------------
+   Save editor (chapter 27)
+   --------------------------------------------------------------- */
+.save-textarea {
+  display: block;
+  width: 100%;
+  min-height: 250px;
+  margin: 0;
+  padding: 16px 18px;
+  border: 0;
+  border-top: 1px solid var(--demo-rule);
+  background: var(--demo-code-bg);
+  color: var(--demo-ink-strong);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  resize: vertical;
+  tab-size: 2;
+}
+
+.save-textarea:focus {
+  outline: 1px solid var(--demo-focus);
+  outline-offset: -1px;
+}
+
+.save-error {
+  min-height: 20px;
+  margin: 0;
+  padding: 6px 18px 14px;
+  background: var(--demo-code-bg);
+  color: var(--demo-alert);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+.save-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 22px 0 12px;
+}
+
+.save-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ---------------------------------------------------------------
+   Scene stack panel (chapter 28)
+   --------------------------------------------------------------- */
+.scene-stack-panel {
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--demo-rule);
+  background: var(--demo-panel);
+}
+
+.scene-stack-title {
+  margin: 0 0 10px;
+  color: var(--demo-muted);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.scene-stack-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scene-layer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--demo-rule);
+  border-radius: 4px;
+  background: var(--demo-surface);
+  color: var(--demo-text);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+}
+
+.scene-layer.is-top {
+  border-color: var(--accent-bright);
+  background: var(--demo-control-bg);
+  color: var(--demo-ink);
+}
+
+.scene-layer-name {
+  min-width: 84px;
+}
+
+.scene-layer-state {
+  margin-left: auto;
+  color: var(--demo-text-dim);
+  letter-spacing: 0.06em;
+}
+
+.scene-layer.is-top .scene-layer-state {
+  color: var(--demo-ok);
+}
+
+.doc-footer .next-link {
+  margin-top: 0;
+}
+
+@media print {
+  .article-toc {
+    display: none;
+  }
+
+  .article-content {
+    display: block;
+  }
+
+  .article-body pre {
+    white-space: pre-wrap;
+  }
+
+  .doc-footer {
+    display: none;
   }
 }
