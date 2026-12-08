@@ -33,11 +33,18 @@ import {
   type StorageLike,
 } from "./record";
 
+// 模拟固定跑 60Hz；渲染则跟着浏览器刷新率。两者用 createFixedStep 解耦。
 const STEP = 1 / 60;
 
+/** 选卡片当前展示的是哪一页；null 表示没有弹层（正在游戏）。 */
 type OverlayMode = "start" | "pause" | "caught" | "won";
 
+/**
+ * 页面入口：建 DOM → 建舞台与状态 → 接入输入与循环 → 返回清理函数。
+ * 路由切走时必须调返回的函数，否则 rAF、监听器和画布都会泄漏。
+ */
 export function renderGamePage(root: HTMLElement): () => void {
+  // 一个 AbortController 管掉所有 DOM 监听：清理时 abort() 一次全部解除。
   const layout = createMuseum();
   const article = el("article", { class: "game-page" });
   const abort = new AbortController();
@@ -61,11 +68,13 @@ export function renderGamePage(root: HTMLElement): () => void {
     ),
   );
 
+  // HUD 四个数字位：每一帧只在文本真的变了时才写 DOM（见 setText）。
   const relicHud = readout("藏品");
   const coinHud = readout("硬币");
   const timeHud = readout("用时");
   const bestHud = readout("最佳");
 
+  // 警戒条单独手写：它既要数字也要进度条，readout 不够用。
   const alertValue = el("span", {
     class: "readout-value",
     text: "低 0",
@@ -93,6 +102,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     bestHud.root,
   );
 
+  // 开始/暂停/结局共用一个弹层，只换文案与按钮动词。
   const overlayKicker = el("p", { class: "game-overlay-kicker" });
   const overlayTitle = el("h2", {
     class: "game-overlay-title",
@@ -121,6 +131,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     ),
   );
 
+  // 画布容器：createStage 会把 <canvas> 塞进 stageHost 并处理 DPR。
   const stageHost = el("div", { class: "game-stage", attrs: { "data-stage": "" } });
   const screen = el(
     "div",
@@ -136,6 +147,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     overlayRoot,
   );
 
+  // 三个教学开关 + 重开按钮；开关只影响绘制与“冻结守卫”，不改规则代码。
   const visionToggle = toggleControl("显示视野", true);
   const pathToggle = toggleControl("显示路径", false);
   const freezeToggle = toggleControl("守卫静止", false);
@@ -149,6 +161,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     restartButton,
   );
 
+  // 整个机器：抬头 → HUD → 画布 → 开关 → 脚注。键盘监听挂在这里（能收到冒泡）。
   const cabinet = el(
     "div",
     { class: "game-cabinet" },
@@ -172,11 +185,13 @@ export function renderGamePage(root: HTMLElement): () => void {
     }),
   );
 
+  // 说明区的 DOM 先建好，路由离开时整棵删掉。
   const notes = buildNotes();
   const notesTarget = notes.querySelector<HTMLElement>("[data-notes]") ?? notes;
   article.append(header, cabinet, notes);
   root.append(article);
 
+  // 舞台、固定步长时钟、初始状态。三者生命周期都跟着这个页面。
   const stage = createStage(stageHost, { aspect: 16 / 9, fallbackWidth: 960 });
   const clock = createFixedStep({ step: STEP, maxSteps: 4 });
   let state: GameState = createGameState(layout, {
@@ -185,13 +200,19 @@ export function renderGamePage(root: HTMLElement): () => void {
   });
   const storage = getStorage();
   let record: RunRecord = loadRecord(storage);
+  // started：是否已按过“开始潜入”（开始前守卫不动）；
+  // paused：暂停；finished：本局已经结算，防止重复存档。
   let started = false;
   let paused = false;
   let finished = false;
   let overlayMode: OverlayMode | null = null;
+  // coinQueued 是“这一帧按下过 E”的边沿信号，消费一次就清掉，
+  // 不然按住 E 会每帧都丢硬币。
   let coinQueued = false;
+  // 当前按下的键（小写）；keydown 写入、keyup/blur 清除。
   const keys = new Set<string>();
 
+  // 只在文本真变了才赋值，避免每帧触发无意义的 layout。
   const setText = (node: HTMLElement, text: string): void => {
     if (node.textContent !== text) node.textContent = text;
   };
@@ -206,6 +227,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     );
 
     const alarm = Math.round(state.alarm);
+    // 三档文案：低（<25）→ 起疑（25）→ 危险（60），与进度条配色一一对应。
     const label = alarm >= 60 ? "危险" : alarm >= 25 ? "起疑" : "低";
     setText(alertValue, label + " " + alarm);
     alertFill.style.width = Math.min(100, alarm) + "%";
@@ -213,6 +235,10 @@ export function renderGamePage(root: HTMLElement): () => void {
     alertFill.classList.toggle("is-danger", alarm >= 60);
   }
 
+  /**
+   * 弹层内容表：四种模式共用一套 DOM，只换文案。
+   * primaryButton 的动词跟着模式变：开始潜入 / 继续 / 再来一局。
+   */
   function openOverlay(mode: OverlayMode): void {
     overlayMode = mode;
     overlayRoot.hidden = false;
@@ -246,6 +272,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     primaryButton.focus({ preventScroll: true });
   }
 
+  /** 结局页那句总结：时间 + 藏品 + 硬币 + 历史最佳。 */
   function resultLine(won: boolean): string {
     const time = formatDuration(state.elapsed * 1000);
     const relics = state.relics.length + " / " + layout.relics.length;
@@ -264,6 +291,10 @@ export function renderGamePage(root: HTMLElement): () => void {
     overlayMode = null;
   }
 
+  /**
+   * 暂停 / 恢复。暂停时顺便清空按键与时钟：
+   * 否则回来那一帧会带着一大段累积时间，直接瞬移。
+   */
   function setPaused(value: boolean): void {
     if (!started || state.phase !== "playing" || finished) return;
     paused = value;
@@ -277,6 +308,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     }
   }
 
+  /** 本局结算：写存档 → 破纪录就提示 → 弹出结局页。只会执行一次。 */
   function finishRun(): void {
     if (finished) return;
     finished = true;
@@ -290,6 +322,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     openOverlay(won ? "won" : "caught");
   }
 
+  /** 重开：换一个全新的 GameState，并重置所有页面级标志。 */
   function restart(): void {
     state = createGameState(layout, {
       width: stage.width,
@@ -306,6 +339,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     screen.focus({ preventScroll: true });
   }
 
+  /** 点“开始潜入”：不重建状态（开始前本来就没推进过），只解锁循环。 */
   function startRun(): void {
     started = true;
     paused = false;
@@ -317,6 +351,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     screen.focus({ preventScroll: true });
   }
 
+  // 把当前按键集合翻译成 sim 要的输入：左右相减得到 -1/0/1，斜向由 sim 归一化。
   function readInput(): GameInput {
     const left = keys.has("a") || keys.has("arrowleft");
     const right = keys.has("d") || keys.has("arrowright");
@@ -330,9 +365,11 @@ export function renderGamePage(root: HTMLElement): () => void {
     };
   }
 
+  // 键盘监听挂在 cabinet 上（而非 window），这样说明区的输入框不会被抢。
   cabinet.addEventListener(
     "keydown",
     (event) => {
+      // 带修饰键的组合（Ctrl+R 刷新等）一律放行给浏览器。
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const key = event.key.toLowerCase();
       if (key === "escape") {
@@ -340,10 +377,12 @@ export function renderGamePage(root: HTMLElement): () => void {
         setPaused(!paused);
         return;
       }
+      // 焦点在按钮/链接/下拉框上时，不把按键吃成移动输入。
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (target?.closest("button, a, select, textarea")) return;
       const checkbox = target?.closest("input");
       if (checkbox && (key === " " || key === "enter")) return;
+      // 方向键与空格在页面里会滚动，这里吃掉默认行为。
       if (
         key === "arrowleft" || key === "arrowright" ||
         key === "arrowup" || key === "arrowdown" || key === " "
@@ -351,10 +390,12 @@ export function renderGamePage(root: HTMLElement): () => void {
         event.preventDefault();
       }
       if (key === "r") {
+        // event.repeat 过滤掉长按连发，只在按下瞬间重开一次。
         if (!event.repeat) restart();
         return;
       }
       if (key === "e") {
+        // E 只排队一个“丢硬币”意图，实际消费发生在下一帧 stepGame。
         if (!event.repeat && !paused) coinQueued = true;
         return;
       }
@@ -369,6 +410,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     { signal: abort.signal },
   );
 
+  // 失焦（切标签页、点别处）就清空按键：否则会“卡住一直往右跑”。
   cabinet.addEventListener("blur", () => keys.clear(), { signal: abort.signal });
   window.addEventListener("blur", () => keys.clear(), { signal: abort.signal });
   screen.addEventListener(
@@ -381,6 +423,8 @@ export function renderGamePage(root: HTMLElement): () => void {
 
   restartButton.addEventListener("click", () => restart(), { signal: abort.signal });
 
+  // 主按钮的语义由当前弹层决定：开始 → 继续 → 重开。
+
   primaryButton.addEventListener(
     "click",
     () => {
@@ -391,6 +435,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     { signal: abort.signal },
   );
 
+  // 副按钮：暂停时当“重新开始”，其余情况下把页面滚到说明区。
   secondaryButton.addEventListener(
     "click",
     () => {
@@ -403,6 +448,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     { signal: abort.signal },
   );
 
+  // 切到后台自动暂停：回来时不会发现自己已经被抓了。
   const onVisibility = (): void => {
     if (document.hidden && started && state.phase === "playing" && !finished) {
       setPaused(true);
@@ -426,19 +472,23 @@ export function renderGamePage(root: HTMLElement): () => void {
   );
 
   const stopLoop = startLoop((dt) => {
+    // 画布尺寸变了（窗口缩放）就同步摄像机视口，并重新钳制边界。
     if (state.camera.width !== stage.width || state.camera.height !== stage.height) {
       setViewport(state, stage.width, stage.height);
     }
 
     if (started && !paused && state.phase === "playing") {
+      // 真实帧间隔 dt → 这一步要跑几次固定 1/60 秒（maxSteps 封顶防死亡螺旋）。
       const steps = clock.advance(dt);
       for (let i = 0; i < steps; i += 1) {
         if (state.phase !== "playing") break;
         const frame = readInput();
+        // 丢硬币是边沿事件：消费一次立刻清掉，后续固定帧不会再丢。
         coinQueued = false;
         const events = stepGame(state, frame, layout, clock.step, {
           freezeGuards: freezeToggle.input.checked,
         });
+        // 抓到 / 通关只需要结算一次，剩下的固定帧直接丢弃。
         if (events.some((event) => event.type === "caught" || event.type === "won")) {
           finishRun();
           break;
@@ -446,6 +496,7 @@ export function renderGamePage(root: HTMLElement): () => void {
       }
     }
 
+    // 无论是否在推进模拟，每帧都重画：暂停与开始页也要看到静止的展馆。
     drawGame(stage, state, layout, {
       showVision: visionToggle.input.checked,
       showPaths: pathToggle.input.checked,
@@ -453,6 +504,7 @@ export function renderGamePage(root: HTMLElement): () => void {
     updateHud();
   });
 
+  // 初始一帧：先画一次并显示开始卡片，循环还没开始推进模拟。
   updateHud();
   openOverlay("start");
 
@@ -462,6 +514,8 @@ export function renderGamePage(root: HTMLElement): () => void {
     else screen.focus({ preventScroll: true });
   }, 0);
 
+  // 路由切换时要调这个：先取消定时器与监听，再停循环、销毁画布。
+  // 顺序重要：先 abort 就不会再有回调访问已经销毁的 stage。
   return () => {
     window.clearTimeout(focusTimer);
     abort.abort();
@@ -470,6 +524,7 @@ export function renderGamePage(root: HTMLElement): () => void {
   };
 }
 
+/** 探测 localStorage 能不能用：隐私模式下访问本身就会抛错。 */
 function getStorage(): StorageLike | null {
   try {
     const storage = window.localStorage;
@@ -482,6 +537,10 @@ function getStorage(): StorageLike | null {
   }
 }
 
+/**
+ * 页面下半部分的说明：一局怎么推进、每个机制出自哪一章、哪些代码能复用。
+ * 与游戏逻辑无关，纯静态内容 + 一道测验。
+ */
 function buildNotes(): HTMLElement {
   const sectionOne = el(
     "section",
@@ -528,6 +587,7 @@ function buildNotes(): HTMLElement {
   );
 
   const table = el("table", { class: "game-table" });
+  // 三列表格：关卡里的现象 → 对应章节 → 它在关卡里怎么工作。
   table.append(
     el(
       "thead",
@@ -570,6 +630,7 @@ function buildNotes(): HTMLElement {
   table.append(tbody);
 
   const kit = el("dl", { class: "game-kit" });
+  // 四个可直接搬去下一个项目的模块（都在 src/core 且有测试）。
   const kitItems: Array<[string, string]> = [
     ["fixedStep", "把真实帧间隔换成固定 update；advance(dt) 返回本帧步数。"],
     ["camera2d", "死区跟随、世界边界钳制、世界与屏幕坐标互转。"],

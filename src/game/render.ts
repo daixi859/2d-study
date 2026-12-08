@@ -17,6 +17,8 @@ import { guardSensor } from "./agents";
 import type { GameState } from "./sim";
 import { cellCenter, MUSEUM_WORLD, type MuseumLayout } from "./layout";
 
+// 配色表：深蓝底 + 冷灰石墙 + 金色藏品 + 暖红守卫。
+// 所有绘制只用这里的颜色，改色调只需要改这一块。
 const COLOR = {
   bg: "#080c11",
   floor: "#0c141b",
@@ -47,11 +49,18 @@ const COLOR = {
 
 const TILE = 40;
 
+/** 两个教学开关：视野扇面与 A* 路径，都只影响绘制，不影响规则。 */
 export interface RenderOptions {
   showVision: boolean;
   showPaths: boolean;
 }
 
+/**
+ * 画一帧。分两段：
+ * 1) 世界空间：平移镜头后按画家算法从远到近画地图与角色；
+ * 2) 屏幕空间：暗角、警戒红晕、吐司、小地图等项目 UI。
+ * 全程只读 state，不修改任何规则数据。
+ */
 export function drawGame(
   stage: Stage,
   state: GameState,
@@ -73,9 +82,13 @@ export function drawGame(
   }
   ctx.restore();
 
+  // 以下全部在“世界坐标”里画：平移 -camera 后，世界点就直接落到屏幕。
+  // 取整是为了避免半像素导致的接缝。
   ctx.save();
   ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
 
+  // 画家算法：从远到近。地板 → 展厅底色 → 墙 → 出口 → 道具 → 痕迹 →
+  // 声音 → 视野 → 角色 → 调试路径。
   drawFloor(ctx, state, layout, camera);
   drawRooms(ctx, layout);
   drawWalls(ctx, layout, camera);
@@ -89,6 +102,7 @@ export function drawGame(
 
   ctx.restore();
 
+  // 之后都是屏幕空间叠加层：暗角、警戒红晕、吐司、小地图、目标提示。
   drawVignette(ctx, stage);
   drawAlarmVignette(ctx, state, stage);
   drawToast(ctx, state, stage);
@@ -102,6 +116,7 @@ function drawFloor(
   layout: MuseumLayout,
   camera: GameState["camera"],
 ): void {
+  // 只遍历镜头看得见的格子：整个世界 40×24 不一定每帧都要画。
   const minX = Math.max(0, Math.floor(camera.x / TILE));
   const maxX = Math.min(layout.map.width, Math.ceil((camera.x + camera.width) / TILE));
   const minY = Math.max(0, Math.floor(camera.y / TILE));
@@ -110,6 +125,7 @@ function drawFloor(
   ctx.fillStyle = COLOR.floor;
   ctx.fillRect(0, 0, MUSEUM_WORLD.width, MUSEUM_WORLD.height);
 
+  // 棋盘格地板：隔一格换一次颜色，玩家移动时能感知速度。
   for (let y = minY; y < maxY; y += 1) {
     for (let x = minX; x < maxX; x += 1) {
       if ((x + y) % 2 === 0) {
@@ -119,6 +135,7 @@ function drawFloor(
     }
   }
 
+  // 网格线用 +0.5 对齐像素中心，否则 1px 线会发虚。
   ctx.strokeStyle = COLOR.grid;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -147,6 +164,7 @@ function drawFloor(
   ctx.fillRect(0, 0, MUSEUM_WORLD.width, MUSEUM_WORLD.height);
 }
 
+/** 展厅的淡色区块与名字：纯装饰，不参与碰撞。 */
 function drawRooms(ctx: CanvasRenderingContext2D, layout: MuseumLayout): void {
   for (const room of layout.rooms) {
     ctx.fillStyle = COLOR.room;
@@ -164,6 +182,10 @@ function drawRooms(ctx: CanvasRenderingContext2D, layout: MuseumLayout): void {
   }
 }
 
+/**
+ * 出口：颜色本身就是状态——带齐藏品变绿、写 EXIT；未带齐偏红、写 LOCKED。
+ * 墙上另外画三个门格，让玩家在远处也能定位方向。
+ */
 function drawExit(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -198,6 +220,7 @@ function drawExit(
   }
 }
 
+/** 墙：只画镜头内的 `#` 格子，每块 = 本体 + 顶部亮边 + 描边。 */
 function drawWalls(
   ctx: CanvasRenderingContext2D,
   layout: MuseumLayout,
@@ -224,6 +247,7 @@ function drawWalls(
   }
 }
 
+/** 道具层：中央雕塑（含三根自发光铜柱）与所有 `blocks`（展台/柱子）。 */
 function drawProps(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -255,6 +279,7 @@ function drawProps(
 
   for (const block of layout.blocks) {
     const { rect } = block;
+    // 展台单独走一支画笔：它要画藏品与光晕。
     if (block.kind === "pedestal") {
       drawPedestal(ctx, state, layout, block.cell, rect, time);
       continue;
@@ -270,6 +295,10 @@ function drawProps(
   }
 }
 
+/**
+ * 展台 + 其上的藏品。藏品未被拾取时上下浮动并带一圈金色光晕；
+ * 已拾取则只剩空展台。判定只看 state.relics，不看动画进度。
+ */
 function drawPedestal(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -300,6 +329,7 @@ function drawPedestal(
 
   if (collected) return;
 
+  // 浮动：sin(时间 + 格子 x) 让三件藏品的相位错开，不会齐步上升。
   const centerX = rect.x + TILE / 2;
   const centerY = rect.y + TILE / 2 - 6 - Math.sin(time * 1.6 + cell.x) * 2;
   const glow = ctx.createRadialGradient(centerX, centerY, 2, centerX, centerY, 26);
@@ -319,6 +349,7 @@ function drawPedestal(
   ctx.restore();
 }
 
+/** 脚印：alpha 随剩余寿命线性淡出，只是给“跑步有声音”一个视觉提示。 */
 function drawFootprints(ctx: CanvasRenderingContext2D, state: GameState): void {
   for (const print of state.footprints) {
     ctx.fillStyle = "rgba(120, 160, 190, " + (print.ttl / print.maxTtl) * 0.18 + ")";
@@ -328,6 +359,7 @@ function drawFootprints(ctx: CanvasRenderingContext2D, state: GameState): void {
   }
 }
 
+/** 声音脉冲：一个随时间向外扩散的圆环，圆环中心就是守卫会去的位置。 */
 function drawNoises(ctx: CanvasRenderingContext2D, state: GameState): void {
   for (const noise of state.noises) {
     const progress = 1 - noise.ttl / noise.maxTtl;
@@ -340,6 +372,10 @@ function drawNoises(ctx: CanvasRenderingContext2D, state: GameState): void {
   }
 }
 
+/**
+ * 视野扇面。polygon 来自 viewPolygon，和守卫判定用的是同一套
+ * “扇形 + 瓦片射线”，所以描出来的形状不会骗人；追捕时换成警戒红。
+ */
 function drawVision(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -365,6 +401,10 @@ function drawVision(
   }
 }
 
+/**
+ * 角色层：守卫和玩家按脚底 y 排序后再画（第 06 / 15 章的深度排序）。
+ * 这样站在展台上方的人会被展台遮住下半身，站在下方则挡住展台。
+ */
 function drawActors(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -403,6 +443,7 @@ function drawActors(
   }
 }
 
+/** 守卫：菱形身体 + 朝向短线 + 状态符号（? / !）。颜色随警戒升级。 */
 function drawGuard(
   ctx: CanvasRenderingContext2D,
   guard: GameState["guards"][number],
@@ -454,6 +495,7 @@ function drawGuard(
   }
 }
 
+/** 玩家：蓝色圆角方块，蹲伏时变小并加一圈虚线圈。 */
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState): void {
   const player = state.player;
   const size = player.crouch ? 16 : 20;
@@ -498,6 +540,10 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState): void {
   }
 }
 
+/**
+ * 调试用路径：虚线是固定巡逻路线，黄点是 A* 剩余路径，
+ * 从守卫身体到 target 的直线表示它当前真正想去的点。
+ */
 function drawPaths(ctx: CanvasRenderingContext2D, state: GameState): void {
   ctx.save();
   ctx.lineWidth = 1;
@@ -531,6 +577,7 @@ function drawPaths(ctx: CanvasRenderingContext2D, state: GameState): void {
   ctx.restore();
 }
 
+/** 警戒值 ≥ 25 时在屏幕边缘叠一层脉动的红晕；越高越浓。 */
 function drawAlarmVignette(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -553,6 +600,7 @@ function drawAlarmVignette(
   ctx.fillRect(0, 0, stage.width, stage.height);
 }
 
+/** 底部吐司：黑色的胶囊条，文本来自 state.toast，宽度跟随文字。 */
 function drawToast(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -589,6 +637,7 @@ function drawToast(
 }
 
 
+/** 暗角：只压四角、不压中心，把注意力留在画布中央。 */
 function drawVignette(ctx: CanvasRenderingContext2D, stage: Stage): void {
   const radius = Math.max(stage.width, stage.height) * 0.78;
   const gradient = ctx.createRadialGradient(
@@ -605,6 +654,7 @@ function drawVignette(ctx: CanvasRenderingContext2D, stage: Stage): void {
   ctx.fillRect(0, 0, stage.width, stage.height);
 }
 
+/** 开局目标提示（拿完第一件藏品或 1.2 秒淡入后消失）。 */
 function drawObjective(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -639,6 +689,10 @@ function drawObjective(
 }
 
 
+/**
+ * 小地图：右上角，尺寸随画布缩放。依次画：底色 → 展厅 → 墙 → 出口 →
+ * 藏品 → 当前镜头框 → 玩家点与朝向。
+ */
 function drawMinimap(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -653,6 +707,7 @@ function drawMinimap(
   const header = 14;
   const mapW = width - pad * 2;
   const mapH = height - pad * 2 - header;
+  // 等比缩放，保证小地图不变形；瓦片边长单独钳到 ≥1px，否则会消失。
   const scale = Math.min(mapW / MUSEUM_WORLD.width, mapH / MUSEUM_WORLD.height);
   const mapX = x + pad + (mapW - MUSEUM_WORLD.width * scale) / 2;
   const mapY = y + header + pad;

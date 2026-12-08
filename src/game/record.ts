@@ -9,7 +9,9 @@
  * 最好成绩与完成次数。读写都做校验，坏数据直接回到默认值，
  * 不让一个旧版本字段把整页游戏弄崩。
  */
+// key 里带 v1：店铺改名或字段结构变了，直接换 key，旧数据自然作废。
 export const RECORD_KEY = "2dgd-study.game.after-hours.v1";
+/** 存档格式版本；读到不匹配的版本就整份丢弃，不做迁移。 */
 export const RECORD_VERSION = 1;
 
 export interface RunRecord {
@@ -22,6 +24,7 @@ export interface RunRecord {
   runs: number;
 }
 
+/** 只注入需要的两个方法，测试里传一个假对象就能跑，不需要整个 localStorage。 */
 export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -34,10 +37,16 @@ export const DEFAULT_RECORD: RunRecord = {
   runs: 0,
 };
 
+/** 手写类型守卫：只接受“有限且非负”的数字，NaN/Infinity/字符串全部当无效。 */
 function isFiniteNonNegative(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
+/**
+ * 读存档。每一层都可能失败，失败一律回到默认值：
+ * 拿不到 storage → 没有值 → JSON 解析失败 → 不是对象 → 版本不对 → 单字段越界。
+ * 字段级校验而不是整份丢弃，多一个合法字段就多保留一点信息。
+ */
 export function loadRecord(storage: StorageLike | null | undefined): RunRecord {
   if (!storage) return { ...DEFAULT_RECORD };
   let raw: string | null = null;
@@ -71,6 +80,7 @@ export function loadRecord(storage: StorageLike | null | undefined): RunRecord {
 }
 
 /** 写不进去（隐私模式、配额满）不应该影响游戏，返回是否成功。 */
+/** 写不进去（隐私模式、配额满）不应该影响游戏，返回是否成功。 */
 export function saveRecord(
   storage: StorageLike | null | undefined,
   record: RunRecord,
@@ -84,6 +94,7 @@ export function saveRecord(
   }
 }
 
+/** 把一局的结果写进纪录：只有通关且更快才刷新 bestMs，lastMs/runs 总是更新。 */
 export function recordRun(
   record: RunRecord,
   elapsedMs: number,
@@ -102,6 +113,7 @@ export function recordRun(
   };
 }
 
+/** 这一局是否破了最佳纪录（首次通关也算）。注意要在 recordRun 之前调。 */
 export function isNewBest(record: RunRecord, elapsedMs: number, won: boolean): boolean {
   return won && (record.bestMs === null || elapsedMs < record.bestMs);
 }
